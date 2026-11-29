@@ -111,7 +111,3 @@ period_start,shipment_count,total_line_item_quantity,mean_line_item_quantity,med
 2015-06-30,136,4642264,34134.294117647056,7874.5,monthly,Historical shipment/order quantity proxy — not verified warehouse demand or customer consumption.
 2015-07-31,176,1527456,8678.727272727272,251.0,monthly,Historical shipment/order quantity proxy — not verified warehouse demand or customer consumption.
 2015-08-31,103,1848748,17949.009708737864,119.0,monthly,Historical shipment/order quantity proxy — not verified warehouse demand or customer consumption.
-2015-09-30,27,230869,8550.703703703704,5025.0,monthly,Historical shipment/order quantity proxy — not verified warehouse demand or customer consumption.
-2015-10-31,1,134500,134500.0,134500.0,monthly,Historical shipment/order quantity proxy — not verified warehouse demand or customer consumption.
-2015-11-30,0,0,,,monthly,Historical shipment/order quantity proxy — not verified warehouse demand or customer consumption.
-2015-12-31,2,7203,3601.5,3601.5,monthly,Historical shipment/order quantity proxy — not verified warehouse demand or customer consumption.

@@ -20,6 +20,7 @@ from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, mean_squared_error
 
 from scope.data.table_io import read_table
+from scope.features.observation import observation_cutoff
 from scope.features.volume_features import build_volume_timeseries
 from scope.logging_config import setup_logging
 from scope.models.common import load_shipments, project_paths, save_json, save_model_bundle
@@ -286,9 +287,10 @@ def _slug(value: Any) -> str:
 def _train_by_product_group(min_periods: int = 48, max_zero_share: float = 0.5) -> dict[str, Any]:
     """Monthly volume forecast per product category (proposal: per-category demand)."""
     shipments = load_shipments()
+    cutoff = observation_cutoff(shipments)  # global, not per group
     out: dict[str, Any] = {}
     for group, part in shipments.groupby("Product_Group", dropna=True):
-        ts = build_volume_timeseries(part, freq="ME")
+        ts = build_volume_timeseries(part, freq="ME", observation_cutoff=cutoff)
         n = len(ts)
         zero_share = float((ts["total_line_item_quantity"] == 0).mean()) if n else 1.0
         if n < min_periods or zero_share > max_zero_share:

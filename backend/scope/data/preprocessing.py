@@ -22,6 +22,7 @@ from scope.features.shipment_features import (
     early_warning_feature_columns,
 )
 from scope.features.vendor_features import attach_train_only_vendor_stats, build_vendor_features
+from scope.features.observation import observation_cutoff
 from scope.features.volume_features import build_volume_timeseries
 from scope.logging_config import setup_logging
 
@@ -90,10 +91,12 @@ def run_preprocessing(project_root: Path | None = None) -> dict[str, Any]:
     vendor_all = build_vendor_features(shipments)
     vendor_train = build_vendor_features(train)
 
-    delay_ts = build_delay_timeseries(shipments, freq="W")
-    delay_ts_m = build_delay_timeseries(shipments, freq="ME")
-    volume_ts = build_volume_timeseries(shipments, freq="W")
-    volume_ts_m = build_volume_timeseries(shipments, freq="ME")
+    # Scheduled dates run past the last recorded delivery; drop the truncated periods.
+    cutoff = observation_cutoff(shipments)
+    delay_ts = build_delay_timeseries(shipments, freq="W", observation_cutoff=cutoff)
+    delay_ts_m = build_delay_timeseries(shipments, freq="ME", observation_cutoff=cutoff)
+    volume_ts = build_volume_timeseries(shipments, freq="W", observation_cutoff=cutoff)
+    volume_ts_m = build_volume_timeseries(shipments, freq="ME", observation_cutoff=cutoff)
 
     inventory_table, inventory_meta = build_inventory_experiment_table(shipments)
 
