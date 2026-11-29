@@ -284,12 +284,16 @@ def checker_node(state: InvestigationState) -> InvestigationState:
     result["claim_verification"] = claim_verification
     result["needs_review"] = sum(item["status"] != "validated" for item in result["results"])
     result["validated"] = result["checked"] - result["needs_review"]
-    status = (
-        "validated"
-        if result.get("needs_review", 0) == 0
-        and claim_verification.get("needs_review", 0) == 0
-        else "needs_review"
-    )
+    # Document evidence was requested but no claim is left to support the
+    # answer (none retrieved, or all removed by revision): passing zero checks
+    # is not validation.
+    documents_requested = state.get("needs_documents", bool(docs))
+    if documents_requested and not (docs.get("claims") or []):
+        status = "insufficient_evidence"
+    elif result.get("needs_review", 0) == 0 and claim_verification.get("needs_review", 0) == 0:
+        status = "validated"
+    else:
+        status = "needs_review"
     return {**state, "checker_result": result, "status": status}
 
 

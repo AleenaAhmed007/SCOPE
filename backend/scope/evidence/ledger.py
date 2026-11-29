@@ -65,11 +65,23 @@ def record_to_dict(rec: EvidenceRecord) -> dict[str, Any]:
     }
 
 
-def list_evidence(limit: int = 100) -> list[dict[str, Any]]:
+def list_evidence(limit: int = 100, evidence_ids: list[str] | None = None) -> list[dict[str, Any]]:
+    """Newest evidence first, or exactly the requested ids (no limit applied).
+
+    Filtering by id happens in SQL: fetching a capped page and filtering in
+    Python silently dropped an investigation's evidence once the ledger grew.
+    """
+    if evidence_ids is not None and not evidence_ids:
+        return []
     init_db()
     session = get_session()
     try:
-        rows = session.execute(select(EvidenceRecord).limit(limit)).scalars().all()
+        query = select(EvidenceRecord)
+        if evidence_ids is not None:
+            query = query.where(EvidenceRecord.evidence_id.in_(evidence_ids))
+        else:
+            query = query.order_by(EvidenceRecord.created_at.desc()).limit(limit)
+        rows = session.execute(query).scalars().all()
         return [record_to_dict(r) for r in rows]
     finally:
         session.close()
