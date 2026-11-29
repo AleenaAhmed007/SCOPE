@@ -13,7 +13,6 @@ import joblib
 import numpy as np
 import pandas as pd
 from sklearn.base import clone
-from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import (
     average_precision_score,
     mean_absolute_error,
@@ -21,13 +20,11 @@ from sklearn.metrics import (
     recall_score,
     roc_auc_score,
 )
-from sklearn.pipeline import Pipeline
 
 from scope.data.table_io import read_table
 from scope.logging_config import setup_logging
 from scope.models.common import (
     CalibratedClassifier,
-    build_preprocessor,
     calibration_report,
     f1_optimal_threshold,
     fit_platt,
@@ -36,6 +33,7 @@ from scope.models.common import (
     save_json,
 )
 from scope.models.forecasting.train_forecast import _candidates, _make_lag_frame
+from scope.models.regression.schedule_anchored import ANCHOR_COL
 
 logger = setup_logging()
 
@@ -132,28 +130,43 @@ def backtest_duration(df: pd.DataFrame) -> dict[str, Any]:
         if len(target) < 50 or len(fit_rows) < 500:
             continue
         fit_rows = fit_rows[fit_rows["delivery_duration_days"] <= fit_rows["delivery_duration_days"].quantile(0.99)]
-        model = Pipeline(
-            [
-                ("pre", build_preprocessor(bundle["numeric"], bundle["categorical"])),
-                ("model", RandomForestRegressor(n_estimators=250, max_depth=12, min_samples_leaf=5, random_state=42, n_jobs=2)),
-            ]
-        ).fit(fit_rows[bundle["features"]], fit_rows["delivery_duration_days"])
+        # Refit the deployed estimator type (schedule-anchored or median) on known outcomes.
+        model = clone(bundle["pipeline"]).fit(fit_rows[bundle["features"]], fit_rows["delivery_duration_days"])
         y = target["delivery_duration_days"]
-        rows.append(
-            {
-                "quarter": str(q),
-                "n": int(len(target)),
-                "ml_mae": float(mean_absolute_error(y, model.predict(target[bundle["features"]]))),
-                "median_baseline_mae": float(mean_absolute_error(y, np.full(len(y), fit_rows["delivery_duration_days"].median()))),
-            }
-        )
-    wins = sum(r["ml_mae"] < r["median_baseline_mae"] for r in rows)
+        row = {
+            "quarter": str(q),
+            "n": int(len(target)),
+            "deployed_mae": float(mean_absolute_error(y, model.predict(target[bundle["features"]]))),
+            "median_baseline_mae": float(mean_absolute_error(y, np.full(len(y), fit_rows["delivery_duration_days"].median()))),
+        }
+        if ANCHOR_COL in target:
+            lead = target[ANCHOR_COL]
+            known = lead.notna()
+            row["schedule_formula_mae"] = (
+                float(mean_absolute_error(y[known], lead[known])) if known.any() else None
+            )
+        rows.append(row)
+    beats_median = sum(r["deployed_mae"] < r["median_baseline_mae"] for r in rows)
+    beats_formula = sum(
+        r.get("schedule_formula_mae") is not None and r["deployed_mae"] < r["schedule_formula_mae"]
+        for r in rows
+    )
+    basis = bundle.get("prediction_basis")
+    if not rows:
+        conclusion = "Insufficient quarters for a backtest."
+    elif beats_median <= len(rows) / 2:
+        conclusion = "Deployed estimator does not reliably beat the historical median."
+    elif basis == "schedule_anchored_ml" and beats_formula <= len(rows) / 2:
+        conclusion = "Beats the median, but the learned residual does not reliably beat schedule arithmetic."
+    else:
+        conclusion = f"Deployed estimator ({basis}) beats the median in most quarters."
     return {
         "quarters": rows,
-        "ml_beats_median_quarters": int(wins),
+        "deployed_beats_median_quarters": int(beats_median),
+        "deployed_beats_schedule_formula_quarters": int(beats_formula),
         "n_quarters": len(rows),
-        "deployed_prediction_basis": bundle.get("prediction_basis"),
-        "conclusion": "ML adds value" if rows and wins > len(rows) / 2 else "No reliable ML signal; serve historical median, flagged as baseline.",
+        "deployed_prediction_basis": basis,
+        "conclusion": conclusion,
     }
 
 

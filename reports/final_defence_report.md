@@ -1,6 +1,6 @@
 # SCOPE Final Evaluation and Defence Report
 
-Generated: `2026-11-28T11:42:24.566860+00:00`
+Generated: `2026-11-29T07:24:10.283691+00:00`
 
 ## System summary
 
@@ -33,17 +33,17 @@ SCOPE integrates:
 
 ## Supporting results
 
-- Duration best model: **dummy_median**
+- Duration best model: **schedule_formula**
 - Duration median baseline validation MAE: **86.74802110817942**
-- Duration test MAE / R²: **81.18778280542986 / -0.11067902540114005**
+- Duration test MAE / R²: **0.2160633484162896 / 0.99986098434609**
 - Forecasting frequency: **monthly**; results include naive and mean baselines.
 - Monthly late-rate model MAE: **0.06330736308833093**; beats naive: **True**, beats mean: **True**.
-- Monthly volume model MAE: **890661.3260415891**; beats naive: **True**, beats mean: **True**.
+- Monthly volume model MAE: **890661.326041589**; beats naive: **True**, beats mean: **True**.
 - Inventory proxy model: **random_forest**; validation PR-AUC **0.6462308317064775** vs prevalence baseline **0.33785529715762275**; test ROC-AUC / PR-AUC: **0.7732623244014923 / 0.6950332064125123**. It excludes the two operands of the deterministic target rule and is experimental against unverified augmented fields.
 - Inventory rule agreement on test rows: **1.0** (consistency check, not model accuracy).
 - RAG retrieval wiring sanity MRR: **1.0** over 20 hand-authored synthetic queries; this is not a retrieval-quality claim.
 - RAG runtime components: **dense embeddings + Okapi BM25 + cross-encoder reranking**; check per-query mode in the API response because optional components may be unavailable in another environment.
-- Claim Checker corpus-corruption evaluation: **None detection rate; None false-positive rate** over None cases (None extractive claims from the current corpus). This is a controlled synthetic-corpus evaluation, not a free-form semantic-accuracy estimate.
+- Claim Checker corpus-corruption evaluation: **1.0 detection rate; 0.0 false-positive rate** over 533 cases (125 extractive claims from the current corpus). This is a controlled synthetic-corpus evaluation, not a free-form semantic-accuracy estimate.
 - Vendor segmentation: **k=4, silhouette=0.26827670925046854**, with small-history and profile-outlier vendors separated.
 - Unusual shipment profile flags: **89 / 1550** test shipments; flagged late-rate diagnostic **0.0898876404494382** (descriptive only).
 - SHAP status: **ok**
@@ -58,9 +58,10 @@ Supervised metrics use the held-out test split unless marked as validation. Fore
 | Late delivery | logistic_regression | val F1 0.444; ROC-AUC 0.731; PR-AUC 0.305 | test F1 0.278; ROC-AUC 0.697; PR-AUC 0.199 | Candidate; threshold 0.371 |
 | Late delivery | random_forest | val F1 0.514; ROC-AUC 0.788; PR-AUC 0.355 | test F1 0.425; ROC-AUC 0.803; PR-AUC 0.296 | Selected; threshold 0.191 |
 | Delivery duration | dummy_median | val MAE 86.748 days | test MAE 81.188 days; R2 -0.111 | Baseline |
-| Delivery duration | gradient_boosting | val MAE 88.853 days | test MAE 81.204 days; R2 -0.124 | Candidate |
-| Delivery duration | xgboost | val MAE 90.690 days | test MAE 81.625 days; R2 -0.119 | Candidate |
-| Delivery duration | random_forest | val MAE 86.927 days | test MAE 80.729 days; R2 -0.082 | Candidate |
+| Delivery duration | schedule_formula | val MAE 0.768 days | test MAE 0.216 days; R2 1.000 | Selected |
+| Delivery duration | gradient_boosting | val MAE 2.859 days | test MAE 0.568 days; R2 1.000 | Candidate (schedule-anchored) |
+| Delivery duration | xgboost | val MAE 1.295 days | test MAE 0.594 days; R2 1.000 | Candidate (schedule-anchored) |
+| Delivery duration | random_forest | val MAE 1.829 days | test MAE 1.528 days; R2 0.998 | Candidate (schedule-anchored) |
 | Monthly late-rate forecast | naive_lag1 | validation MAE 0.093 | test MAE 0.084 | Test baseline; n_test 21; shipment_count_weighted |
 | Monthly late-rate forecast | mean_baseline | validation MAE 0.094 | test MAE 0.071 | Test baseline; n_test 21; shipment_count_weighted |
 | Monthly late-rate forecast | persistence_linear | validation MAE 0.094 | not scored on test | Validation candidate; n_test N/A; N/A |
@@ -82,6 +83,7 @@ Supervised metrics use the held-out test split unless marked as validation. Fore
 | Retrospective anomaly | Isolation Forest | N/A | 85 flags / 1550 (5.5%) | Unsupervised; no ground-truth anomaly labels |
 | Vendor KPI anomaly | Isolation Forest | N/A | 1 flags / 48 (2.1%) | Unsupervised; no ground-truth anomaly labels |
 | RAG retrieval | dense embeddings + Okapi BM25 + cross-encoder reranking | N/A | MRR 1.000; Recall@3 1.000 | Wiring check only; 20 synthetic queries |
+| Claim checker | verify_claims | 125 extracted corpus claims + 408 controlled corruptions | detection 1.000; false-positive rate 0.000 | Synthetic corpus and controlled corruption evaluation |
 
 ## Model vs baseline comparison
 
@@ -91,7 +93,7 @@ For MAE, lower is better; for AUC, PR-AUC, and F1, higher is better. Baselines a
 |---|---|---|---|---|
 | Late delivery | random_forest | vendor history ROC-AUC 0.787; PR-AUC 0.255 | ROC-AUC 0.803; PR-AUC 0.296 | AUC delta 0.016 |
 | Late delivery | random_forest | prevalence-only PR-AUC 0.118 | PR-AUC 0.296 | Above prevalence baseline |
-| Delivery duration | dummy_median | median baseline MAE 81.188 days | MAE 81.188 days; delta 0.000 days | Does not beat on test; validation does not beat median |
+| Delivery duration | schedule_formula | median baseline MAE 81.188 days | MAE 0.216 days; delta -80.972 days | Better on test; validation beats median |
 | Monthly late rate | extra_trees | naive MAE 0.084; mean MAE 0.071 | model MAE 0.063 | beats naive: yes; beats mean: yes |
 | Monthly volume | extra_trees | naive MAE 1246209.857; mean MAE 1153513.859 | model MAE 890661.326 | beats naive: yes; beats mean: yes |
 | Inventory stockout proxy | random_forest | validation prevalence PR-AUC 0.338 | validation PR-AUC 0.646; test PR-AUC 0.695 vs test prevalence 0.379 | test AP delta 0.316; label is derived and source unverified |
@@ -108,8 +110,9 @@ For MAE, lower is better; for AUC, PR-AUC, and F1, higher is better. Baselines a
 5. RAG uses the active components recorded in `reports/models/rag_index/metadata.json`; dense embeddings and cross-encoder reranking are optional runtime capabilities, with BM25 as the lexical retriever.
 6. RAG retrieval queries use a small synthetic corpus and are too limited to estimate production relevance.
 7. Anomaly scores are investigative signals, not fraud probabilities or labeled accuracy.
-8. Delivery-duration predictions should be treated as low-confidence unless the selected model beats the median baseline on validation data.
+8. Delivery duration uses the same prediction moment as late delivery (scheduled date known). Duration is exactly planned lead time (scheduled - PO sent) plus delay, so the schedule formula is the baseline to beat; the only uncertain part is the delay, which the late-delivery classifier models.
 9. Late-delivery prevalence changes across train, validation, and test; rolling-origin CV shows substantial temporal variation.
+10. 89.0% of duration-eligible shipments arrive exactly on their recorded scheduled date. If scheduled dates were revised after the fact, both the late-delivery label and the schedule-based duration estimate would be optimistic; the dataset does not record schedule revisions.
 
 ## Reproducibility
 

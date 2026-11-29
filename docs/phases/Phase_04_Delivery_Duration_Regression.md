@@ -6,6 +6,19 @@ Build a regression model to estimate the number of days required for an order to
 
 This task estimates observed order-to-client delivery duration. It must not be described as pure procurement lead-time prediction.
 
+### Implemented framing (prediction moment)
+
+Duration uses the same prediction moment as late delivery: the scheduled delivery date is known and the delivery outcome is not. The target then decomposes exactly as
+
+`Delivery_Duration_Days = Planned_Lead_Days + Delay_Days`, where `Planned_Lead_Days = Scheduled Delivery Date - PO Sent to Vendor Date`.
+
+Consequences:
+
+- The **schedule formula** (predict `Planned_Lead_Days`) is the baseline to beat, alongside the historical median.
+- Learned candidates are schedule-anchored (`ScheduleAnchoredRegressor`): they predict planned lead plus a learned delay residual. The model is selected on validation MAE.
+- The genuinely uncertain part is the delay, which the late-delivery classifier (Phase 03) models.
+- A large share of shipments arrive exactly on their recorded scheduled date. If scheduled dates were revised after the fact, schedule-based estimates are optimistic; the dataset does not record revisions.
+
 ## 2. Business Problem
 
 Supply chain teams need an estimated delivery duration to support planning, scheduling, and disruption assessment.

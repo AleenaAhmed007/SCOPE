@@ -1,6 +1,6 @@
 {
   "title": "SCOPE Investigation Report",
-  "generated_at": "2026-11-28T11:40:12.366008+00:00",
+  "generated_at": "2026-11-29T05:30:20.641570+00:00",
   "query": "Investigate late delivery risk and policy obligations",
   "plan": [
     "Resolve shipment context",
@@ -78,11 +78,11 @@
     }
   ],
   "evidence_ids": [
-    "da36c796-e545-46b9-bdb2-7489a56c0396",
-    "47ba9c2b-c8b9-4758-99c2-84610473d5e8",
-    "033a6739-8eef-4c67-8566-9bda3cc9d1b8",
-    "30b672bb-64c8-438c-8a9a-35bc7770a583",
-    "59b33113-6ef6-4ae4-b8b4-93dd57b27432"
+    "1524fc1a-4698-41c8-8ab3-f7eb5b636a19",
+    "09732451-fa2a-4337-abde-7160cdedeb23",
+    "32c17b3d-434e-4034-bbe2-4a91fe95d721",
+    "e0e9aced-737a-447c-b8f9-4f1183e84470",
+    "7d57b2dc-cfa0-443a-9b48-e57a634a3567"
   ],
   "checker_result": {
     "checked": 3,
@@ -90,17 +90,17 @@
     "validated": 3,
     "results": [
       {
-        "evidence_id": "da36c796-e545-46b9-bdb2-7489a56c0396",
+        "evidence_id": "1524fc1a-4698-41c8-8ab3-f7eb5b636a19",
         "status": "validated",
         "notes": "All numeric values match the evidence payload (at stated precision); Source present"
       },
       {
-        "evidence_id": "59b33113-6ef6-4ae4-b8b4-93dd57b27432",
+        "evidence_id": "e0e9aced-737a-447c-b8f9-4f1183e84470",
         "status": "validated",
         "notes": "No numeric claims to verify; Synthetic source labeled correctly \u2014 treat as non-authoritative"
       },
       {
-        "evidence_id": "30b672bb-64c8-438c-8a9a-35bc7770a583",
+        "evidence_id": "7d57b2dc-cfa0-443a-9b48-e57a634a3567",
         "status": "validated",
         "notes": "No numeric claims to verify; Synthetic source labeled correctly \u2014 treat as non-authoritative"
       }
@@ -160,7 +160,7 @@
           "Numeric values not supported by payload: ['10']"
         ]
       },
-      "evidence_id": "47ba9c2b-c8b9-4758-99c2-84610473d5e8"
+      "evidence_id": "09732451-fa2a-4337-abde-7160cdedeb23"
     },
     {
       "claim": "Three or more late deliveries within a rolling 90-day window are treated as a\nmaterial breach and entitle the buyer to require a remediation plan within 14 days.",
@@ -176,7 +176,7 @@
           "Numeric values not supported by payload: ['14']"
         ]
       },
-      "evidence_id": "033a6739-8eef-4c67-8566-9bda3cc9d1b8"
+      "evidence_id": "32c17b3d-434e-4034-bbe2-4a91fe95d721"
     }
   ],
   "revision_history": [

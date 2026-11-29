@@ -14,6 +14,7 @@ from xgboost import XGBRegressor
 from scope.db.experiments import log_experiment
 from scope.logging_config import setup_logging
 from scope.models.classification.train_late import CAT, NUM
+from scope.models.regression.schedule_anchored import ANCHOR_COL, ScheduleAnchoredRegressor
 from scope.models.common import (
     build_preprocessor,
     load_shipments,
@@ -43,18 +44,23 @@ def train_delivery_duration() -> dict[str, Any]:
     hi = work.loc[work["split"] == "train", "delivery_duration_days"].quantile(0.99)
     work = work[work["delivery_duration_days"] <= hi]
 
-    features = [c for c in CAT + NUM if c in work.columns]
+    # Prediction moment matches late delivery: the scheduled delivery date is
+    # known, so planned lead time (scheduled - PO sent) is a valid input.
+    features = [c for c in CAT + NUM + [ANCHOR_COL] if c in work.columns]
     cat = [c for c in CAT if c in features]
-    num = [c for c in NUM if c in features]
+    num = [c for c in NUM + [ANCHOR_COL] if c in features]
     train = work[work["split"] == "train"]
     val = work[work["split"] == "val"]
     test = work[work["split"] == "test"]
 
-    # Models are selected on validation MAE, so the boosted models optimise an
-    # absolute-error loss; the right-skewed target otherwise pulls squared-error
-    # fits toward rare very long deliveries.
+    # Candidates other than dummy_median are schedule-anchored: they predict
+    # planned_lead_days plus a learned residual (expected delay).
+    # schedule_formula uses the median residual, i.e. the plain schedule arithmetic.
+    # Models are selected on validation MAE, so the boosted residual models
+    # optimise an absolute-error loss.
     models = {
         "dummy_median": DummyRegressor(strategy="median"),
+        "schedule_formula": DummyRegressor(strategy="median"),
         "gradient_boosting": GradientBoostingRegressor(
             loss="absolute_error",
             n_estimators=300,
@@ -86,6 +92,9 @@ def train_delivery_duration() -> dict[str, Any]:
         "target": "delivery_duration_days",
         "definition": "Delivered_To_Client_Date - PO_Sent_To_Vendor_Date (plausible only)",
         "note": "PO-to-client delivery duration — not generic supplier procurement lead time",
+        "prediction_moment": "Scheduled delivery date known, delivery outcome unknown (same as late delivery)",
+        "decomposition": "delivery_duration_days = planned_lead_days + delay_days; anchored models learn the delay residual",
+        "planned_lead_coverage": float(work[ANCHOR_COL].notna().mean()) if ANCHOR_COL in work else 0.0,
         "features": features,
         "n_train": len(train),
         "n_val": len(val),
@@ -97,6 +106,9 @@ def train_delivery_duration() -> dict[str, Any]:
                 for split_name, part in (("train", train), ("val", val), ("test", test))
             },
             "extreme_value_cap_from_train_p99": float(hi),
+            "exactly_on_schedule_share": (
+                float((work["delay_days"] == 0).mean()) if "delay_days" in work else None
+            ),
         },
         "models": {},
     }
@@ -104,6 +116,8 @@ def train_delivery_duration() -> dict[str, Any]:
     best_name, best_mae, best_pipe = None, float("inf"), None
     for name, reg in models.items():
         pipe = Pipeline([("pre", build_preprocessor(num, cat)), ("model", reg)])
+        if name != "dummy_median":
+            pipe = ScheduleAnchoredRegressor(pipe)
         pipe.fit(train[features], train["delivery_duration_days"])
         split_metrics = {}
         for split_name, part in [("val", val), ("test", test)]:
@@ -120,13 +134,17 @@ def train_delivery_duration() -> dict[str, Any]:
     results["selected_model_beats_median_baseline_on_validation"] = bool(
         baseline_val_mae is not None and best_mae < baseline_val_mae - 1e-9
     )
-
-    # If no learned model beats the median on validation, the saved "model" is
-    # the median itself. Say so explicitly so consumers never present it as an
-    # order-specific ML estimate (walk-forward checks confirmed no signal).
-    prediction_basis = (
-        "historical_median_baseline" if best_name == "dummy_median" else "ml_model"
+    formula_val_mae = results["models"]["schedule_formula"].get("val", {}).get("mae")
+    results["selected_model_beats_schedule_formula_on_validation"] = bool(
+        formula_val_mae is not None and best_mae < formula_val_mae - 1e-9
     )
+
+    # Say explicitly what the served estimate is, so consumers never present
+    # schedule arithmetic or the median as an order-specific ML estimate.
+    prediction_basis = {
+        "dummy_median": "historical_median_baseline",
+        "schedule_formula": "schedule_formula",
+    }.get(best_name, "schedule_anchored_ml")
     results["prediction_basis"] = prediction_basis
     bundle = {
         "pipeline": best_pipe,

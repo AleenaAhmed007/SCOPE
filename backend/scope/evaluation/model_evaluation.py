@@ -111,7 +111,19 @@ def _evaluate(name: str) -> dict[str, Any]:
         metrics = {"n_test": len(test), "mae": float(mean_absolute_error(y, pred)),
                    "rmse": float(np.sqrt(mean_squared_error(y, pred))), "r2": float(r2_score(y, pred)),
                    "median_ae": float(np.median(np.abs(y.to_numpy() - pred))),
-                   "mean_actual": float(y.mean()), "mean_pred": float(np.mean(pred))}
+                   "mean_actual": float(y.mean()), "mean_pred": float(np.mean(pred)),
+                   "prediction_basis": bundle.get("prediction_basis")}
+        train_y = eligible.loc[
+            (eligible["split"] == "train") & (eligible["delivery_duration_days"] <= cap),
+            "delivery_duration_days",
+        ]
+        metrics["baselines"] = {"median_mae": float(mean_absolute_error(y, np.full(len(y), train_y.median())))}
+        if "planned_lead_days" in test:
+            known = test["planned_lead_days"].notna()
+            metrics["baselines"]["schedule_formula_mae"] = (
+                float(mean_absolute_error(y[known], test.loc[known, "planned_lead_days"]))
+                if known.any() else None
+            )
     elif name.startswith("forecast_"):
         col = "late_rate" if name == "forecast_late_rate" else "total_line_item_quantity"
         file = "delay_timeseries_monthly.csv" if col == "late_rate" else "volume_timeseries_monthly.csv"

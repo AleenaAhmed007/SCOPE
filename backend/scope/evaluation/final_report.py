@@ -74,7 +74,12 @@ def _evaluation_table_rows(payload: dict[str, Any], best_late: str | None) -> li
     duration = payload.get("duration") or {}
     for name, metrics in (duration.get("models") or {}).items():
         val, test = metrics.get("val") or {}, metrics.get("test") or {}
-        role = "Baseline" if name == "dummy_median" else ("Selected" if name == duration.get("best_model") else "Candidate")
+        if name == duration.get("best_model"):
+            role = "Selected"
+        elif name in ("dummy_median", "schedule_formula"):
+            role = "Baseline"
+        else:
+            role = "Candidate (schedule-anchored)"
         rows.append(
             f"| Delivery duration | {name} | val MAE {_fmt(val.get('mae'))} days | "
             f"test MAE {_fmt(test.get('mae'))} days; R2 {_fmt(test.get('r2'))} | "
@@ -186,6 +191,18 @@ def _baseline_table_rows(payload: dict[str, Any], best_late: str | None) -> list
         f"MAE {_fmt(chosen_test.get('mae'))} days; delta {_fmt(test_delta)} days | "
         f"{'Better' if test_delta is not None and test_delta < 0 else 'Does not beat'} on test; validation {'beats' if chosen_val.get('mae', float('inf')) < median_val.get('mae', float('inf')) else 'does not beat'} median |"
     )
+    formula_test = ((duration.get("models") or {}).get("schedule_formula") or {}).get("test") or {}
+    if formula_test and selected != "schedule_formula":
+        formula_delta = (
+            chosen_test.get("mae") - formula_test.get("mae")
+            if chosen_test.get("mae") is not None and formula_test.get("mae") is not None
+            else None
+        )
+        rows.append(
+            f"| Delivery duration | {selected} | schedule formula MAE {_fmt(formula_test.get('mae'))} days | "
+            f"MAE {_fmt(chosen_test.get('mae'))} days; delta {_fmt(formula_delta)} days | "
+            f"{'Better' if formula_delta is not None and formula_delta < 0 else 'Does not beat'} schedule arithmetic on test |"
+        )
 
     evaluations = payload.get("model_evaluations") or {}
     for key, label in (("forecast_late_rate", "Monthly late rate"), ("forecast_volume", "Monthly volume")):
@@ -263,6 +280,7 @@ def build_final_evaluation() -> dict[str, Any]:
     test = (late_models.get(best) or {}).get("test") or {}
 
     duration = payload.get("duration") or {}
+    on_schedule = (duration.get("target_diagnostics") or {}).get("exactly_on_schedule_share")
     forecast = payload.get("forecasting") or {}
     shap = payload.get("shap") or {}
     inventory = payload.get("inventory") or {}
@@ -356,8 +374,9 @@ For MAE, lower is better; for AUC, PR-AUC, and F1, higher is better. Baselines a
 5. RAG uses the active components recorded in `reports/models/rag_index/metadata.json`; dense embeddings and cross-encoder reranking are optional runtime capabilities, with BM25 as the lexical retriever.
 6. RAG retrieval queries use a small synthetic corpus and are too limited to estimate production relevance.
 7. Anomaly scores are investigative signals, not fraud probabilities or labeled accuracy.
-8. Delivery-duration predictions should be treated as low-confidence unless the selected model beats the median baseline on validation data.
+8. Delivery duration uses the same prediction moment as late delivery (scheduled date known). Duration is exactly planned lead time (scheduled - PO sent) plus delay, so the schedule formula is the baseline to beat; the only uncertain part is the delay, which the late-delivery classifier models.
 9. Late-delivery prevalence changes across train, validation, and test; rolling-origin CV shows substantial temporal variation.
+10. {(_fmt(100 * on_schedule, 1) + '%') if on_schedule is not None else 'Most'} of duration-eligible shipments arrive exactly on their recorded scheduled date. If scheduled dates were revised after the fact, both the late-delivery label and the schedule-based duration estimate would be optimistic; the dataset does not record schedule revisions.
 
 ## Reproducibility
 

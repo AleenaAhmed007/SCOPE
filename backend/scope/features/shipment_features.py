@@ -89,6 +89,11 @@ def build_shipment_frame(df: pd.DataFrame) -> pd.DataFrame:
     valid_dur = po.notna() & delivered.notna() & (delivered >= po)
     out["delivery_duration_days"] = (delivered - po).dt.days.where(valid_dur)
 
+    # Planned lead time: scheduled delivery minus PO sent. Both are known at the
+    # prediction moment, and delivery_duration_days == planned_lead_days + delay_days.
+    valid_lead = po.notna() & sched.notna() & (sched >= po)
+    out["planned_lead_days"] = (sched - po).dt.days.where(valid_lead)
+
     out["Scheduled_Month"] = sched.dt.month
     out["Scheduled_Quarter"] = sched.dt.quarter
     out["Scheduled_DOW"] = sched.dt.dayofweek

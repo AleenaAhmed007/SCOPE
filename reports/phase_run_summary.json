@@ -1,10 +1,10 @@
 {
-  "started_at": "2026-11-28T11:33:36.377045+00:00",
+  "started_at": "2026-11-29T05:24:54.988805+00:00",
   "phases": {
     "02_preprocessing": {
       "status": "ok",
       "result": {
-        "generated_at": "2026-11-28T11:34:05.317527+00:00",
+        "generated_at": "2026-11-29T05:25:08.755928+00:00",
         "column_mapping": {
           "ID": "ID",
           "Project Code": "Project_Code",
@@ -838,7 +838,7 @@
             "brier": 0.13883490024157982,
             "brier_constant_prevalence": 0.10412528616024974,
             "ece": 0.19743488036353354,
-            "mean_predicted": 0.3154993964925658,
+            "mean_predicted": 0.31549939649256575,
             "actual_rate": 0.11806451612903225
           },
           "test_calibrated": {
@@ -858,8 +858,8 @@
         "best_model": "random_forest",
         "artifact_dir": "C:\\Users\\User\\Desktop\\projects\\SCOPE\\SCOPE\\reports\\models\\late_delivery_classifier",
         "db_ids": {
-          "experiment_id": "46dcd8e2-465e-4fba-a6f5-b046db1dd553",
-          "version_id": "2c476358-c8b3-410e-9ac4-817e6020425e"
+          "experiment_id": "860c49ca-633a-46ea-92da-12eadba2a7b2",
+          "version_id": "29ea946e-b109-4032-84c5-f505d8247320"
         }
       }
     },
@@ -869,6 +869,9 @@
         "target": "delivery_duration_days",
         "definition": "Delivered_To_Client_Date - PO_Sent_To_Vendor_Date (plausible only)",
         "note": "PO-to-client delivery duration \u2014 not generic supplier procurement lead time",
+        "prediction_moment": "Scheduled delivery date known, delivery outcome unknown (same as late delivery)",
+        "decomposition": "delivery_duration_days = planned_lead_days + delay_days; anchored models learn the delay residual",
+        "planned_lead_coverage": 0.9997576932396414,
         "features": [
           "Country",
           "Managed_By",
@@ -894,7 +897,8 @@
           "Weight_NonNumeric_Flag",
           "Freight_NonNumeric_Flag",
           "vendor_hist_late_rate",
-          "vendor_hist_median_delay"
+          "vendor_hist_median_delay",
+          "planned_lead_days"
         ],
         "n_train": 2485,
         "n_val": 758,
@@ -906,7 +910,8 @@
             "val": 108.5,
             "test": 128.0
           },
-          "extreme_value_cap_from_train_p99": 411.9000000000001
+          "extreme_value_cap_from_train_p99": 411.9000000000001,
+          "exactly_on_schedule_share": 0.889508117276472
         },
         "models": {
           "dummy_median": {
@@ -927,68 +932,87 @@
               "mean_pred": 105.0
             }
           },
-          "gradient_boosting": {
+          "schedule_formula": {
             "val": {
-              "mae": 88.85287137069221,
-              "rmse": 117.74952411317814,
-              "r2": -0.1492707135638709,
-              "median_ae": 68.74280906839758,
+              "mae": 0.7678100263852242,
+              "rmse": 6.196219802564193,
+              "r2": 0.9968175788692395,
+              "median_ae": 0.0,
               "mean_actual": 131.9036939313984,
-              "mean_pred": 102.80035199404632
+              "mean_pred": 131.80079155672823
             },
             "test": {
-              "mae": 81.20438135723691,
-              "rmse": 107.15149737206946,
-              "r2": -0.12426511453169842,
-              "median_ae": 62.306264098890495,
+              "mae": 0.2160633484162896,
+              "rmse": 1.1915046193441938,
+              "r2": 0.99986098434609,
+              "median_ae": 0.0,
               "mean_actual": 138.61990950226243,
-              "mean_pred": 105.97159238063054
+              "mean_pred": 138.60746606334843
+            }
+          },
+          "gradient_boosting": {
+            "val": {
+              "mae": 2.859073983260111,
+              "rmse": 9.355751288613167,
+              "r2": 0.992744600096851,
+              "median_ae": 0.0,
+              "mean_actual": 131.9036939313984,
+              "mean_pred": 129.69703161118443
+            },
+            "test": {
+              "mae": 0.5681651479261826,
+              "rmse": 2.1964751601133297,
+              "r2": 0.9995275837384663,
+              "median_ae": 0.0,
+              "mean_actual": 138.61990950226243,
+              "mean_pred": 138.2566430967103
             }
           },
           "xgboost": {
             "val": {
-              "mae": 90.68979107295617,
-              "rmse": 121.00718253233879,
-              "r2": -0.21374182288090604,
-              "median_ae": 69.06452941894531,
+              "mae": 1.294716074306436,
+              "rmse": 6.351392171847917,
+              "r2": 0.9966561878032979,
+              "median_ae": 0.044429970905184746,
               "mean_actual": 131.9036939313984,
-              "mean_pred": 102.94490051269531
+              "mean_pred": 131.36142493919849
             },
             "test": {
-              "mae": 81.62465009214651,
-              "rmse": 106.9077186083546,
-              "r2": -0.119155336359279,
-              "median_ae": 64.70368576049805,
+              "mae": 0.594219407652796,
+              "rmse": 1.4897186747477373,
+              "r2": 0.9997826894704452,
+              "median_ae": 0.036884162575006485,
               "mean_actual": 138.61990950226243,
-              "mean_pred": 110.82070922851562
+              "mean_pred": 138.3245823658467
             }
           },
           "random_forest": {
             "val": {
-              "mae": 86.9268585724458,
-              "rmse": 114.41838956242853,
-              "r2": -0.08516475589799688,
-              "median_ae": 71.32460183891646,
+              "mae": 1.8288114533940363,
+              "rmse": 6.631999019998937,
+              "r2": 0.9963541992879319,
+              "median_ae": 0.20579386542148725,
               "mean_actual": 131.9036939313984,
-              "mean_pred": 115.36276208239711
+              "mean_pred": 131.6056828125891
             },
             "test": {
-              "mae": 80.72864806417086,
-              "rmse": 105.13736402364373,
-              "r2": -0.0823965882988138,
-              "median_ae": 65.30694077253868,
+              "mae": 1.5282659146041842,
+              "rmse": 4.401233984345021,
+              "r2": 0.9981032016571332,
+              "median_ae": 0.1748057082484138,
               "mean_actual": 138.61990950226243,
-              "mean_pred": 119.95162479749094
+              "mean_pred": 138.6010194237554
             }
           }
         },
-        "selected_model_beats_median_baseline_on_validation": false,
-        "prediction_basis": "historical_median_baseline",
+        "selected_model_beats_median_baseline_on_validation": true,
+        "selected_model_beats_schedule_formula_on_validation": false,
+        "prediction_basis": "schedule_formula",
         "artifact_dir": "C:\\Users\\User\\Desktop\\projects\\SCOPE\\SCOPE\\reports\\models\\delivery_duration_regressor",
-        "best_model": "dummy_median",
+        "best_model": "schedule_formula",
         "db_ids": {
-          "experiment_id": "c00b463b-47a0-499d-935c-e7b1361529db",
-          "version_id": "148b91f1-7a36-424d-b90c-d21bb8080ce2"
+          "experiment_id": "f8e497a4-57a8-4676-a0d9-03883aa75f59",
+          "version_id": "32dab27b-cb69-41d7-9d87-9ad2f858ac9d"
         }
       }
     },
@@ -1088,32 +1112,32 @@
             0.0970873786407767
           ],
           "last_pred": [
-            0.2053594023335041,
-            0.2019755964740444,
-            0.21989600746047155,
-            0.18845879033892982,
+            0.20535940233350408,
+            0.20197559647404442,
+            0.2198960074604715,
+            0.1884587903389298,
             0.1741310676706142,
             0.19924589486811384,
-            0.19034990037157007,
-            0.19383087333554566,
-            0.17747431284298051,
-            0.19347411688632565,
+            0.19034990037157004,
+            0.19383087333554563,
+            0.17747431284298054,
+            0.19347411688632568,
             0.17470961644063396,
             0.1651659178906966,
-            0.11741246988943627,
+            0.11741246988943625,
             0.08808325972825629,
-            0.09513266247532258,
+            0.0951326624753226,
             0.15383811049885332,
             0.1399599981625111,
             0.15766812814751197,
-            0.10855197990077076,
+            0.10855197990077073,
             0.10344992568002075,
-            0.06786153894326782
+            0.06786153894326784
           ],
           "artifact_dir": "C:\\Users\\User\\Desktop\\projects\\SCOPE\\SCOPE\\reports\\models\\forecast_late_rate_monthly"
         },
         "volume_monthly": {
-          "mae": 890661.3260415891,
+          "mae": 890661.326041589,
           "rmse": 1117451.5138251309,
           "selected_model": "extra_trees",
           "failed_candidates": {},
@@ -1165,25 +1189,25 @@
           "last_pred": [
             2432547.545827591,
             2446806.966123341,
-            2060336.7202964409,
+            2060336.7202964404,
             2412289.6300098747,
             2213661.9938789676,
-            2421790.238527793,
+            2421790.2385277925,
             2396045.8739362657,
             2361281.1118618725,
-            2420392.441263479,
+            2420392.4412634787,
             2096468.131441537,
-            2373879.6540489923,
+            2373879.654048992,
             2489627.4142627213,
-            2340887.4807315934,
+            2340887.480731593,
             2138804.1790985283,
-            2129049.483626086,
+            2129049.4836260853,
             2379909.5108722597,
-            2474192.1525642723,
+            2474192.1525642728,
             2128478.734921071,
             2303234.620969399,
             2436947.1522523076,
-            2325658.3956422415
+            2325658.395642241
           ],
           "artifact_dir": "C:\\Users\\User\\Desktop\\projects\\SCOPE\\SCOPE\\reports\\models\\forecast_volume_quantity_monthly"
         },
@@ -1210,12 +1234,12 @@
               "persistence_linear": 888453.561547958,
               "gradient_boosting": 830648.834761048,
               "random_forest": 834942.5100063767,
-              "extra_trees": 780777.1968461884,
+              "extra_trees": 780777.1968461885,
               "arima": 796673.3167482266
             },
             "selection_method": "rolling-origin over validation period (12 refits, step 3); baseline preferred within 2%",
             "best_unpenalised_model": "extra_trees",
-            "validation_selected_mae": 780777.1968461884,
+            "validation_selected_mae": 780777.1968461885,
             "naive_lag1_test_mae": 1250462.761904762,
             "mean_baseline_test_mae": 1110656.3775510204,
             "beats_naive_baseline_on_test": true,
@@ -1250,13 +1274,13 @@
               1840342.0
             ],
             "last_pred": [
-              2407639.2459739386,
-              2399377.716578058,
+              2407639.245973939,
+              2399377.7165780584,
               2028226.9539198133,
               2363920.971614793,
-              2150490.851511272,
+              2150490.8515112717,
               2346035.448501846,
-              2359250.089827584,
+              2359250.0898275836,
               2308863.633838905,
               2368300.16561976,
               2070532.5206322663,
@@ -1265,8 +1289,8 @@
               2269001.9460812258,
               2137797.9589404347,
               2126438.2451033057,
-              2371808.5767271635,
-              2436559.1949103395,
+              2371808.576727164,
+              2436559.19491034,
               2121832.1347684655,
               2264343.216435774,
               2389253.6787899313,
@@ -1924,7 +1948,7 @@
     "09_rag": {
       "status": "ok",
       "result": {
-        "generated_at": "2026-11-28T11:37:53.011040+00:00",
+        "generated_at": "2026-11-29T05:28:48.115762+00:00",
         "index_version": "2.0",
         "n_chunks": 50,
         "n_documents": 12,
@@ -1971,7 +1995,7 @@
         "artifact_dir": "C:\\Users\\User\\Desktop\\projects\\SCOPE\\SCOPE\\reports\\models\\rag_index",
         "retrieval_evaluation": {
           "evaluation_type": "gold_section_retrieval_benchmark",
-          "generated_at": "2026-11-28T11:39:54.513860+00:00",
+          "generated_at": "2026-11-29T05:29:55.318401+00:00",
           "n_queries": 20,
           "n_chunks": 50,
           "metrics": "MRR and Recall@k over 20 questions with gold document+section labels",
@@ -2260,9 +2284,9 @@
           "late_prediction": 0,
           "late_model": "random_forest",
           "predicted_duration_days": 105.0,
-          "duration_model": "dummy_median",
-          "duration_basis": "historical_median_baseline",
-          "duration_low_confidence": true,
+          "duration_model": "schedule_formula",
+          "duration_basis": "schedule_formula",
+          "duration_low_confidence": false,
           "anomaly_score": 0.0060758222562851,
           "is_anomaly": 1,
           "anomaly_type": "unusual_shipment_profile"
@@ -2549,20 +2573,20 @@
           }
         },
         "evidence_ids": [
-          "da36c796-e545-46b9-bdb2-7489a56c0396",
-          "47ba9c2b-c8b9-4758-99c2-84610473d5e8",
-          "033a6739-8eef-4c67-8566-9bda3cc9d1b8",
-          "30b672bb-64c8-438c-8a9a-35bc7770a583",
-          "59b33113-6ef6-4ae4-b8b4-93dd57b27432"
+          "1524fc1a-4698-41c8-8ab3-f7eb5b636a19",
+          "09732451-fa2a-4337-abde-7160cdedeb23",
+          "32c17b3d-434e-4034-bbe2-4a91fe95d721",
+          "e0e9aced-737a-447c-b8f9-4f1183e84470",
+          "7d57b2dc-cfa0-443a-9b48-e57a634a3567"
         ],
         "active_evidence_ids": [
-          "da36c796-e545-46b9-bdb2-7489a56c0396",
-          "30b672bb-64c8-438c-8a9a-35bc7770a583",
-          "59b33113-6ef6-4ae4-b8b4-93dd57b27432"
+          "1524fc1a-4698-41c8-8ab3-f7eb5b636a19",
+          "e0e9aced-737a-447c-b8f9-4f1183e84470",
+          "7d57b2dc-cfa0-443a-9b48-e57a634a3567"
         ],
         "claim_evidence_ids": [
-          "30b672bb-64c8-438c-8a9a-35bc7770a583",
-          "59b33113-6ef6-4ae4-b8b4-93dd57b27432"
+          "e0e9aced-737a-447c-b8f9-4f1183e84470",
+          "7d57b2dc-cfa0-443a-9b48-e57a634a3567"
         ],
         "excluded_claims": [
           {
@@ -2579,7 +2603,7 @@
                 "Numeric values not supported by payload: ['10']"
               ]
             },
-            "evidence_id": "47ba9c2b-c8b9-4758-99c2-84610473d5e8"
+            "evidence_id": "09732451-fa2a-4337-abde-7160cdedeb23"
           },
           {
             "claim": "Three or more late deliveries within a rolling 90-day window are treated as a\nmaterial breach and entitle the buyer to require a remediation plan within 14 days.",
@@ -2595,7 +2619,7 @@
                 "Numeric values not supported by payload: ['14']"
               ]
             },
-            "evidence_id": "033a6739-8eef-4c67-8566-9bda3cc9d1b8"
+            "evidence_id": "32c17b3d-434e-4034-bbe2-4a91fe95d721"
           }
         ],
         "revision_history": [
@@ -2613,17 +2637,17 @@
           "validated": 3,
           "results": [
             {
-              "evidence_id": "da36c796-e545-46b9-bdb2-7489a56c0396",
+              "evidence_id": "1524fc1a-4698-41c8-8ab3-f7eb5b636a19",
               "status": "validated",
               "notes": "All numeric values match the evidence payload (at stated precision); Source present"
             },
             {
-              "evidence_id": "59b33113-6ef6-4ae4-b8b4-93dd57b27432",
+              "evidence_id": "e0e9aced-737a-447c-b8f9-4f1183e84470",
               "status": "validated",
               "notes": "No numeric claims to verify; Synthetic source labeled correctly \u2014 treat as non-authoritative"
             },
             {
-              "evidence_id": "30b672bb-64c8-438c-8a9a-35bc7770a583",
+              "evidence_id": "7d57b2dc-cfa0-443a-9b48-e57a634a3567",
               "status": "validated",
               "notes": "No numeric claims to verify; Synthetic source labeled correctly \u2014 treat as non-authoritative"
             }
@@ -2667,7 +2691,7 @@
             "method": "citation resolution + token-overlap entailment proxy + numeric grounding"
           }
         },
-        "report": "{\n  \"title\": \"SCOPE Investigation Report\",\n  \"generated_at\": \"2026-11-28T11:40:12.366008+00:00\",\n  \"query\": \"Investigate late delivery risk and policy obligations\",\n  \"plan\": [\n    \"Resolve shipment context\",\n    \"Run relevant shipment risk models\",\n    \"Retrieve policy/document evidence\",\n    \"Record evidence\",\n    \"Run claim Checker\"\n  ],\n  \"order_id\": 1,\n  \"predictions\": {\n    \"late_probability\": 0.00473615897963668,\n    \"late_prediction\": 0,\n    \"predicted_duration_days\": 105.0,\n    \"unusual_shipment_profile\": {\n      \"score\": 0.0060758222562851,\n      \"is_anomaly\": 1,\n      \"label\": \"unusual_shipment_profile\"\n    }\n  },\n  \"observations\": {\n    \"vendor\": \"RANBAXY Fine Chemicals LTD.\",\n    \"country\": \"C\\u00f4te d'Ivoire\",\n    \"shipment_mode\": \"Air\",\n    \"actual_is_late_if_known\": 0\n  },\n  \"document_answer\": \"- Each escalation record must reference the shipment identifiers, the measured late\\nrate, the affected product groups and the governing policy clause. [3]\\n- Notification does not remove the late-delivery classification; it\\nonly changes the escalation path. [4]\",\n  \"citations\": [\n    {\n      \"index\": 1,\n      \"chunk_id\": \"SYNTHETIC_supplier_agreement::c2\",\n      \"document_id\": \"SYNTHETIC_supplier_agreement\",\n      \"file_name\": \"SYNTHETIC_supplier_agreement.md\",\n      \"document_type\": \"contract\",\n      \"section\": \"2. Late delivery penalties\",\n      \"page\": 2,\n      \"source\": \"data\\\\documents\\\\synthetic\\\\SYNTHETIC_supplier_agreement.md\",\n      \"score\": -4.323695182800293,\n      \"synthetic\": true\n    },\n    {\n      \"index\": 2,\n      \"chunk_id\": \"SYNTHETIC_supplier_agreement::c3\",\n      \"document_id\": \"SYNTHETIC_supplier_agreement\",\n      \"file_name\": \"SYNTHETIC_supplier_agreement.md\",\n      \"document_type\": \"contract\",\n      \"section\": \"3. Repeated failure\",\n      \"page\": 3,\n      \"source\": \"data\\\\documents\\\\synthetic\\\\SYNTHETIC_supplier_agreement.md\",\n      \"score\": -5.59035062789917,\n      \"synthetic\": true\n    },\n    {\n      \"index\": 3,\n      \"chunk_id\": \"SYNTHETIC_escalation_matrix::c4\",\n      \"document_id\": \"SYNTHETIC_escalation_matrix\",\n      \"file_name\": \"SYNTHETIC_escalation_matrix.md\",\n      \"document_type\": \"policy\",\n      \"section\": \"4. Mandatory evidence\",\n      \"page\": 4,\n      \"source\": \"data\\\\documents\\\\synthetic\\\\SYNTHETIC_escalation_matrix.md\",\n      \"score\": -6.970956802368164,\n      \"synthetic\": true\n    },\n    {\n      \"index\": 4,\n      \"chunk_id\": \"SYNTHETIC_shipping_sla::c3\",\n      \"document_id\": \"SYNTHETIC_shipping_sla\",\n      \"file_name\": \"SYNTHETIC_shipping_sla.md\",\n      \"document_type\": \"sla\",\n      \"section\": \"3. Delay notification\",\n      \"page\": 3,\n      \"source\": \"data\\\\documents\\\\synthetic\\\\SYNTHETIC_shipping_sla.md\",\n      \"score\": -7.16471004486084,\n      \"synthetic\": true\n    }\n  ],\n  \"evidence_ids\": [\n    \"da36c796-e545-46b9-bdb2-7489a56c0396\",\n    \"47ba9c2b-c8b9-4758-99c2-84610473d5e8\",\n    \"033a6739-8eef-4c67-8566-9bda3cc9d1b8\",\n    \"30b672bb-64c8-438c-8a9a-35bc7770a583\",\n    \"59b33113-6ef6-4ae4-b8b4-93dd57b27432\"\n  ],\n  \"checker_result\": {\n    \"checked\": 3,\n    \"needs_review\": 0,\n    \"validated\": 3,\n    \"results\": [\n      {\n        \"evidence_id\": \"da36c796-e545-46b9-bdb2-7489a56c0396\",\n        \"status\": \"validated\",\n        \"notes\": \"All numeric values match the evidence payload (at stated precision); Source present\"\n      },\n      {\n        \"evidence_id\": \"59b33113-6ef6-4ae4-b8b4-93dd57b27432\",\n        \"status\": \"validated\",\n        \"notes\": \"No numeric claims to verify; Synthetic source labeled correctly \\u2014 treat as non-authoritative\"\n      },\n      {\n        \"evidence_id\": \"30b672bb-64c8-438c-8a9a-35bc7770a583\",\n        \"status\": \"validated\",\n        \"notes\": \"No numeric claims to verify; Synthetic source labeled correctly \\u2014 treat as non-authoritative\"\n      }\n    ],\n    \"claim_verification\": {\n      \"claims_checked\": 2,\n      \"supported\": 2,\n      \"unsupported\": 0,\n      \"needs_review\": 0,\n      \"support_rate\": 1.0,\n      \"status_counts\": {\n        \"supported\": 2\n      },\n      \"verdicts\": [\n        {\n          \"claim\": \"Each escalation record must reference the shipment identifiers, the measured late\\nrate, the affected product groups and the governing policy clause.\",\n          \"status\": \"supported\",\n          \"ok\": true,\n          \"support\": 1.0,\n          \"cited_chunk_ids\": [\n            \"SYNTHETIC_escalation_matrix::c4\"\n          ],\n          \"notes\": [\n            \"Supported by cited passage (overlap 1.00).\"\n          ]\n        },\n        {\n          \"claim\": \"Notification does not remove the late-delivery classification; it\\nonly changes the escalation path.\",\n          \"status\": \"supported\",\n          \"ok\": true,\n          \"support\": 1.0,\n          \"cited_chunk_ids\": [\n            \"SYNTHETIC_shipping_sla::c3\"\n          ],\n          \"notes\": [\n            \"Supported by cited passage (overlap 1.00).\"\n          ]\n        }\n      ],\n      \"support_threshold\": 0.42,\n      \"method\": \"citation resolution + token-overlap entailment proxy + numeric grounding\"\n    }\n  },\n  \"validation_status\": \"validated\",\n  \"excluded_claims\": [\n    {\n      \"claim\": \"A late delivery attracts a service credit of 2% of line item value per commenced\\nweek of delay, capped at 10% of the line item value.\",\n      \"verdict\": {\n        \"claim\": \"A late delivery attracts a service credit of 2% of line item value per commenced\\nweek of delay, capped at 10% of the line item value.\",\n        \"status\": \"numeric_mismatch\",\n        \"ok\": false,\n        \"support\": 1.0,\n        \"cited_chunk_ids\": [\n          \"SYNTHETIC_supplier_agreement::c2\"\n        ],\n        \"notes\": [\n          \"Numeric values not supported by payload: ['10']\"\n        ]\n      },\n      \"evidence_id\": \"47ba9c2b-c8b9-4758-99c2-84610473d5e8\"\n    },\n    {\n      \"claim\": \"Three or more late deliveries within a rolling 90-day window are treated as a\\nmaterial breach and entitle the buyer to require a remediation plan within 14 days.\",\n      \"verdict\": {\n        \"claim\": \"Three or more late deliveries within a rolling 90-day window are treated as a\\nmaterial breach and entitle the buyer to require a remediation plan within 14 days.\",\n        \"status\": \"numeric_mismatch\",\n        \"ok\": false,\n        \"support\": 1.0,\n        \"cited_chunk_ids\": [\n          \"SYNTHETIC_supplier_agreement::c3\"\n        ],\n        \"notes\": [\n          \"Numeric values not supported by payload: ['14']\"\n        ]\n      },\n      \"evidence_id\": \"033a6739-8eef-4c67-8566-9bda3cc9d1b8\"\n    }\n  ],\n  \"revision_history\": [\n    {\n      \"attempt\": 1,\n      \"action\": \"Removed claims rejected by the Checker; preserved them as needs_review evidence.\",\n      \"removed_claims\": 2,\n      \"remaining_claims\": 2\n    }\n  ],\n  \"assumptions\": [\n    \"ML outputs are probabilistic estimates, not certain outcomes.\",\n    \"Synthetic documents are non-authoritative; official extracts apply only within their stated jurisdiction.\",\n    \"Inventory-augmented fields are not treated as system-of-record here.\"\n  ]\n}",
+        "report": "{\n  \"title\": \"SCOPE Investigation Report\",\n  \"generated_at\": \"2026-11-29T05:30:20.641570+00:00\",\n  \"query\": \"Investigate late delivery risk and policy obligations\",\n  \"plan\": [\n    \"Resolve shipment context\",\n    \"Run relevant shipment risk models\",\n    \"Retrieve policy/document evidence\",\n    \"Record evidence\",\n    \"Run claim Checker\"\n  ],\n  \"order_id\": 1,\n  \"predictions\": {\n    \"late_probability\": 0.00473615897963668,\n    \"late_prediction\": 0,\n    \"predicted_duration_days\": 105.0,\n    \"unusual_shipment_profile\": {\n      \"score\": 0.0060758222562851,\n      \"is_anomaly\": 1,\n      \"label\": \"unusual_shipment_profile\"\n    }\n  },\n  \"observations\": {\n    \"vendor\": \"RANBAXY Fine Chemicals LTD.\",\n    \"country\": \"C\\u00f4te d'Ivoire\",\n    \"shipment_mode\": \"Air\",\n    \"actual_is_late_if_known\": 0\n  },\n  \"document_answer\": \"- Each escalation record must reference the shipment identifiers, the measured late\\nrate, the affected product groups and the governing policy clause. [3]\\n- Notification does not remove the late-delivery classification; it\\nonly changes the escalation path. [4]\",\n  \"citations\": [\n    {\n      \"index\": 1,\n      \"chunk_id\": \"SYNTHETIC_supplier_agreement::c2\",\n      \"document_id\": \"SYNTHETIC_supplier_agreement\",\n      \"file_name\": \"SYNTHETIC_supplier_agreement.md\",\n      \"document_type\": \"contract\",\n      \"section\": \"2. Late delivery penalties\",\n      \"page\": 2,\n      \"source\": \"data\\\\documents\\\\synthetic\\\\SYNTHETIC_supplier_agreement.md\",\n      \"score\": -4.323695182800293,\n      \"synthetic\": true\n    },\n    {\n      \"index\": 2,\n      \"chunk_id\": \"SYNTHETIC_supplier_agreement::c3\",\n      \"document_id\": \"SYNTHETIC_supplier_agreement\",\n      \"file_name\": \"SYNTHETIC_supplier_agreement.md\",\n      \"document_type\": \"contract\",\n      \"section\": \"3. Repeated failure\",\n      \"page\": 3,\n      \"source\": \"data\\\\documents\\\\synthetic\\\\SYNTHETIC_supplier_agreement.md\",\n      \"score\": -5.59035062789917,\n      \"synthetic\": true\n    },\n    {\n      \"index\": 3,\n      \"chunk_id\": \"SYNTHETIC_escalation_matrix::c4\",\n      \"document_id\": \"SYNTHETIC_escalation_matrix\",\n      \"file_name\": \"SYNTHETIC_escalation_matrix.md\",\n      \"document_type\": \"policy\",\n      \"section\": \"4. Mandatory evidence\",\n      \"page\": 4,\n      \"source\": \"data\\\\documents\\\\synthetic\\\\SYNTHETIC_escalation_matrix.md\",\n      \"score\": -6.970956802368164,\n      \"synthetic\": true\n    },\n    {\n      \"index\": 4,\n      \"chunk_id\": \"SYNTHETIC_shipping_sla::c3\",\n      \"document_id\": \"SYNTHETIC_shipping_sla\",\n      \"file_name\": \"SYNTHETIC_shipping_sla.md\",\n      \"document_type\": \"sla\",\n      \"section\": \"3. Delay notification\",\n      \"page\": 3,\n      \"source\": \"data\\\\documents\\\\synthetic\\\\SYNTHETIC_shipping_sla.md\",\n      \"score\": -7.16471004486084,\n      \"synthetic\": true\n    }\n  ],\n  \"evidence_ids\": [\n    \"1524fc1a-4698-41c8-8ab3-f7eb5b636a19\",\n    \"09732451-fa2a-4337-abde-7160cdedeb23\",\n    \"32c17b3d-434e-4034-bbe2-4a91fe95d721\",\n    \"e0e9aced-737a-447c-b8f9-4f1183e84470\",\n    \"7d57b2dc-cfa0-443a-9b48-e57a634a3567\"\n  ],\n  \"checker_result\": {\n    \"checked\": 3,\n    \"needs_review\": 0,\n    \"validated\": 3,\n    \"results\": [\n      {\n        \"evidence_id\": \"1524fc1a-4698-41c8-8ab3-f7eb5b636a19\",\n        \"status\": \"validated\",\n        \"notes\": \"All numeric values match the evidence payload (at stated precision); Source present\"\n      },\n      {\n        \"evidence_id\": \"e0e9aced-737a-447c-b8f9-4f1183e84470\",\n        \"status\": \"validated\",\n        \"notes\": \"No numeric claims to verify; Synthetic source labeled correctly \\u2014 treat as non-authoritative\"\n      },\n      {\n        \"evidence_id\": \"7d57b2dc-cfa0-443a-9b48-e57a634a3567\",\n        \"status\": \"validated\",\n        \"notes\": \"No numeric claims to verify; Synthetic source labeled correctly \\u2014 treat as non-authoritative\"\n      }\n    ],\n    \"claim_verification\": {\n      \"claims_checked\": 2,\n      \"supported\": 2,\n      \"unsupported\": 0,\n      \"needs_review\": 0,\n      \"support_rate\": 1.0,\n      \"status_counts\": {\n        \"supported\": 2\n      },\n      \"verdicts\": [\n        {\n          \"claim\": \"Each escalation record must reference the shipment identifiers, the measured late\\nrate, the affected product groups and the governing policy clause.\",\n          \"status\": \"supported\",\n          \"ok\": true,\n          \"support\": 1.0,\n          \"cited_chunk_ids\": [\n            \"SYNTHETIC_escalation_matrix::c4\"\n          ],\n          \"notes\": [\n            \"Supported by cited passage (overlap 1.00).\"\n          ]\n        },\n        {\n          \"claim\": \"Notification does not remove the late-delivery classification; it\\nonly changes the escalation path.\",\n          \"status\": \"supported\",\n          \"ok\": true,\n          \"support\": 1.0,\n          \"cited_chunk_ids\": [\n            \"SYNTHETIC_shipping_sla::c3\"\n          ],\n          \"notes\": [\n            \"Supported by cited passage (overlap 1.00).\"\n          ]\n        }\n      ],\n      \"support_threshold\": 0.42,\n      \"method\": \"citation resolution + token-overlap entailment proxy + numeric grounding\"\n    }\n  },\n  \"validation_status\": \"validated\",\n  \"excluded_claims\": [\n    {\n      \"claim\": \"A late delivery attracts a service credit of 2% of line item value per commenced\\nweek of delay, capped at 10% of the line item value.\",\n      \"verdict\": {\n        \"claim\": \"A late delivery attracts a service credit of 2% of line item value per commenced\\nweek of delay, capped at 10% of the line item value.\",\n        \"status\": \"numeric_mismatch\",\n        \"ok\": false,\n        \"support\": 1.0,\n        \"cited_chunk_ids\": [\n          \"SYNTHETIC_supplier_agreement::c2\"\n        ],\n        \"notes\": [\n          \"Numeric values not supported by payload: ['10']\"\n        ]\n      },\n      \"evidence_id\": \"09732451-fa2a-4337-abde-7160cdedeb23\"\n    },\n    {\n      \"claim\": \"Three or more late deliveries within a rolling 90-day window are treated as a\\nmaterial breach and entitle the buyer to require a remediation plan within 14 days.\",\n      \"verdict\": {\n        \"claim\": \"Three or more late deliveries within a rolling 90-day window are treated as a\\nmaterial breach and entitle the buyer to require a remediation plan within 14 days.\",\n        \"status\": \"numeric_mismatch\",\n        \"ok\": false,\n        \"support\": 1.0,\n        \"cited_chunk_ids\": [\n          \"SYNTHETIC_supplier_agreement::c3\"\n        ],\n        \"notes\": [\n          \"Numeric values not supported by payload: ['14']\"\n        ]\n      },\n      \"evidence_id\": \"32c17b3d-434e-4034-bbe2-4a91fe95d721\"\n    }\n  ],\n  \"revision_history\": [\n    {\n      \"attempt\": 1,\n      \"action\": \"Removed claims rejected by the Checker; preserved them as needs_review evidence.\",\n      \"removed_claims\": 2,\n      \"remaining_claims\": 2\n    }\n  ],\n  \"assumptions\": [\n    \"ML outputs are probabilistic estimates, not certain outcomes.\",\n    \"Synthetic documents are non-authoritative; official extracts apply only within their stated jurisdiction.\",\n    \"Inventory-augmented fields are not treated as system-of-record here.\"\n  ]\n}",
         "status": "validated"
       }
     },
@@ -2699,7 +2723,7 @@
             "min_roc_auc": 0.7085450729120636,
             "mean_vendor_only_roc_auc": 0.7296371461177638,
             "quarters_model_beats_vendor_only": 9,
-            "mean_ece_raw": 0.1940099485977779,
+            "mean_ece_raw": 0.19400994859777787,
             "mean_ece_calibrated": 0.06655496682742851,
             "quarters_brier_beats_constant": 7,
             "mean_precision": 0.31866845011412864,
@@ -2749,14 +2773,14 @@
               "actual_late_rate": 0.19940476190476192,
               "mean_predicted_raw": 0.36856599281239816,
               "mean_predicted_calibrated": 0.1197543514563972,
-              "ece_raw": 0.16916123090763627,
+              "ece_raw": 0.16916123090763624,
               "ece_calibrated": 0.07965041044836468,
               "brier_calibrated": 0.1476172851047989,
               "brier_constant": 0.1596425028344671,
               "roc_auc": 0.762192753703601,
               "vendor_only_roc_auc": 0.642151695056317,
               "pr_auc": 0.3884763871254244,
-              "threshold": 0.1982303673502619,
+              "threshold": 0.1982303673502618,
               "flag_rate": 0.24404761904761904,
               "precision": 0.3780487804878049,
               "recall": 0.4626865671641791
@@ -2769,12 +2793,12 @@
               "mean_predicted_calibrated": 0.1579427830635219,
               "ece_raw": 0.1599838076270957,
               "ece_calibrated": 0.07268148872480892,
-              "brier_calibrated": 0.12457240795496918,
+              "brier_calibrated": 0.12457240795496916,
               "brier_constant": 0.15330455995496345,
               "roc_auc": 0.8136995691343517,
               "vendor_only_roc_auc": 0.7412358010184097,
               "pr_auc": 0.3832628770818196,
-              "threshold": 0.2043124594370245,
+              "threshold": 0.2043124594370246,
               "flag_rate": 0.4191780821917808,
               "precision": 0.39215686274509803,
               "recall": 0.8695652173913043
@@ -2784,10 +2808,10 @@
               "n": 354,
               "actual_late_rate": 0.1751412429378531,
               "mean_predicted_raw": 0.41209011335448786,
-              "mean_predicted_calibrated": 0.21873888890471885,
+              "mean_predicted_calibrated": 0.21873888890471893,
               "ece_raw": 0.23694887041663476,
-              "ece_calibrated": 0.057898062554077756,
-              "brier_calibrated": 0.13877296463837377,
+              "ece_calibrated": 0.05789806255407779,
+              "brier_calibrated": 0.1387729646383738,
               "brier_constant": 0.14446678796003704,
               "roc_auc": 0.7085450729120636,
               "vendor_only_roc_auc": 0.5819984533804684,
@@ -2810,7 +2834,7 @@
               "roc_auc": 0.860836753607838,
               "vendor_only_roc_auc": 0.837746590758639,
               "pr_auc": 0.4590909115790117,
-              "threshold": 0.19803172977973074,
+              "threshold": 0.19803172977973066,
               "flag_rate": 0.34980237154150196,
               "precision": 0.4576271186440678,
               "recall": 0.8901098901098901
@@ -2822,8 +2846,8 @@
               "mean_predicted_raw": 0.27535813584219304,
               "mean_predicted_calibrated": 0.10493227982859131,
               "ece_raw": 0.2291535153801468,
-              "ece_calibrated": 0.059828942052772886,
-              "brier_calibrated": 0.04742675510410893,
+              "ece_calibrated": 0.05982894205277289,
+              "brier_calibrated": 0.047426755104108924,
               "brier_constant": 0.044069753510004486,
               "roc_auc": 0.869747899159664,
               "vendor_only_roc_auc": 0.8355165595650025,
@@ -2837,16 +2861,16 @@
               "quarter": "2015Q1",
               "n": 349,
               "actual_late_rate": 0.18624641833810887,
-              "mean_predicted_raw": 0.3851516648386478,
-              "mean_predicted_calibrated": 0.19818528993103737,
+              "mean_predicted_raw": 0.3851516648386477,
+              "mean_predicted_calibrated": 0.19818528993103743,
               "ece_raw": 0.20004967874496835,
-              "ece_calibrated": 0.03824713662990221,
+              "ece_calibrated": 0.038247136629902194,
               "brier_calibrated": 0.11776098013724702,
               "brier_constant": 0.151558689994335,
               "roc_auc": 0.8289815817984831,
               "vendor_only_roc_auc": 0.7651679306608884,
               "pr_auc": 0.45186977922161486,
-              "threshold": 0.1955778047408461,
+              "threshold": 0.19557780474084616,
               "flag_rate": 0.4383954154727794,
               "precision": 0.3790849673202614,
               "recall": 0.8923076923076924
@@ -2856,15 +2880,15 @@
               "n": 359,
               "actual_late_rate": 0.0584958217270195,
               "mean_predicted_raw": 0.3412474808413131,
-              "mean_predicted_calibrated": 0.12260510144176646,
-              "ece_raw": 0.2827516591142937,
-              "ece_calibrated": 0.06410927971474696,
+              "mean_predicted_calibrated": 0.12260510144176644,
+              "ece_raw": 0.2827516591142936,
+              "ece_calibrated": 0.06410927971474693,
               "brier_calibrated": 0.061821779183092035,
               "brier_constant": 0.05507406056750025,
               "roc_auc": 0.8112144265990421,
               "vendor_only_roc_auc": 0.7612707805015497,
               "pr_auc": 0.17885056301930324,
-              "threshold": 0.2954930983154539,
+              "threshold": 0.2954930983154537,
               "flag_rate": 0.1977715877437326,
               "precision": 0.15492957746478872,
               "recall": 0.5238095238095238
@@ -2875,8 +2899,8 @@
               "actual_late_rate": 0.1111111111111111,
               "mean_predicted_raw": 0.19241493386595857,
               "mean_predicted_calibrated": 0.0563024848786233,
-              "ece_raw": 0.08931666492902672,
-              "ece_calibrated": 0.0585339401580949,
+              "ece_raw": 0.08931666492902675,
+              "ece_calibrated": 0.05853394015809489,
               "brier_calibrated": 0.08503164713254076,
               "brier_constant": 0.09876543209876544,
               "roc_auc": 0.7110185986159169,
@@ -2894,56 +2918,65 @@
             {
               "quarter": "2013Q4",
               "n": 170,
-              "ml_mae": 71.33332680126627,
-              "median_baseline_mae": 71.21176470588236
+              "deployed_mae": 0.9117647058823529,
+              "median_baseline_mae": 71.21176470588236,
+              "schedule_formula_mae": 0.9117647058823529
             },
             {
               "quarter": "2014Q1",
               "n": 197,
-              "ml_mae": 137.40420532656563,
-              "median_baseline_mae": 135.09137055837564
+              "deployed_mae": 0.07614213197969544,
+              "median_baseline_mae": 135.09137055837564,
+              "schedule_formula_mae": 0.07614213197969544
             },
             {
               "quarter": "2014Q2",
               "n": 127,
-              "ml_mae": 71.2546270732497,
-              "median_baseline_mae": 75.93700787401575
+              "deployed_mae": 2.1102362204724407,
+              "median_baseline_mae": 75.93700787401575,
+              "schedule_formula_mae": 2.1102362204724407
             },
             {
               "quarter": "2014Q3",
               "n": 311,
-              "ml_mae": 113.90069123015665,
-              "median_baseline_mae": 75.94855305466238
+              "deployed_mae": 0.4919614147909968,
+              "median_baseline_mae": 75.94855305466238,
+              "schedule_formula_mae": 0.4919614147909968
             },
             {
               "quarter": "2014Q4",
               "n": 213,
-              "ml_mae": 80.17705427491026,
-              "median_baseline_mae": 73.29107981220658
+              "deployed_mae": 0.07511737089201878,
+              "median_baseline_mae": 73.29107981220658,
+              "schedule_formula_mae": 0.07511737089201878
             },
             {
               "quarter": "2015Q1",
               "n": 149,
-              "ml_mae": 84.63281078068519,
-              "median_baseline_mae": 78.24832214765101
+              "deployed_mae": 0.22818791946308725,
+              "median_baseline_mae": 78.24832214765101,
+              "schedule_formula_mae": 0.22818791946308725
             },
             {
               "quarter": "2015Q2",
               "n": 160,
-              "ml_mae": 71.96653277611733,
-              "median_baseline_mae": 77.1125
+              "deployed_mae": 0.26875,
+              "median_baseline_mae": 77.1125,
+              "schedule_formula_mae": 0.26875
             },
             {
               "quarter": "2015Q3",
               "n": 245,
-              "ml_mae": 115.37391667530079,
-              "median_baseline_mae": 101.17142857142858
+              "deployed_mae": 0.3142857142857143,
+              "median_baseline_mae": 101.17142857142858,
+              "schedule_formula_mae": 0.3142857142857143
             }
           ],
-          "ml_beats_median_quarters": 2,
+          "deployed_beats_median_quarters": 8,
+          "deployed_beats_schedule_formula_quarters": 0,
           "n_quarters": 8,
-          "deployed_prediction_basis": "historical_median_baseline",
-          "conclusion": "No reliable ML signal; serve historical median, flagged as baseline."
+          "deployed_prediction_basis": "schedule_formula",
+          "conclusion": "Deployed estimator (schedule_formula) beats the median in most quarters."
         },
         "forecasting": {
           "late_rate": {
@@ -2954,7 +2987,7 @@
               "persistence_linear": 0.06611733172689183,
               "gradient_boosting": 0.08074327359075216,
               "random_forest": 0.06454902117591195,
-              "extra_trees": 0.05858036010078039,
+              "extra_trees": 0.05858036010078038,
               "arima": 0.07077273254211285
             },
             "best": "extra_trees",
@@ -2969,7 +3002,7 @@
               "persistence_linear": 845460.4518682925,
               "gradient_boosting": 955538.5163853072,
               "random_forest": 792682.1150302441,
-              "extra_trees": 784049.2542228788,
+              "extra_trees": 784049.2542228786,
               "arima": 771132.1401094642
             },
             "best": "arima",
@@ -2987,5 +3020,5 @@
       }
     }
   },
-  "finished_at": "2026-11-28T11:42:25.849612+00:00"
+  "finished_at": "2026-11-29T05:31:53.962676+00:00"
 }
