@@ -1,7 +1,9 @@
 """Phase 05 — Time-series forecasting for late rate and shipment volume.
 
 Per the proposal, a classical ARIMA model is a candidate alongside lag-feature
-regressors and naive/mean baselines; the model is chosen on validation MAE.
+regressors and naive/mean baselines. Selection uses one-step rolling-origin MAE
+on the development period (same spirit as the walk-forward backtest) and prefers
+simple baselines when they are within a small margin of the best complex model.
 Shipment volume is additionally forecast per product category.
 """
 
@@ -23,9 +25,19 @@ from scope.data.table_io import read_table
 from scope.features.observation import observation_cutoff
 from scope.features.volume_features import build_volume_timeseries
 from scope.logging_config import setup_logging
-from scope.models.common import load_shipments, project_paths, save_json, save_model_bundle
+from scope.models.common import load_shipments, model_config, project_paths, save_json, save_model_bundle
 
 logger = setup_logging()
+
+# Prefer these when their rolling-origin MAE is within the configured margin of
+# the best score. Trees/ARIMA only win when they clearly beat the simples.
+SIMPLE_FORECAST_MODELS = (
+    "naive_lag1",
+    "seasonal_naive",
+    "recent_mean",
+    "mean_baseline",
+    "persistence_linear",
+)
 
 
 class LagOneRegressor:
@@ -36,6 +48,26 @@ class LagOneRegressor:
 
     def predict(self, X: pd.DataFrame) -> np.ndarray:
         return X["lag_1"].to_numpy(dtype=float)
+
+
+class SeasonalNaiveRegressor:
+    """Seasonal persistence: same month last year (requires lag_12)."""
+
+    def fit(self, X: pd.DataFrame, y: pd.Series, sample_weight=None) -> "SeasonalNaiveRegressor":
+        return self
+
+    def predict(self, X: pd.DataFrame) -> np.ndarray:
+        return X["lag_12"].to_numpy(dtype=float)
+
+
+class RecentMeanRegressor:
+    """Trailing 4-period mean known at the forecast origin (rolling_mean_4)."""
+
+    def fit(self, X: pd.DataFrame, y: pd.Series, sample_weight=None) -> "RecentMeanRegressor":
+        return self
+
+    def predict(self, X: pd.DataFrame) -> np.ndarray:
+        return X["rolling_mean_4"].to_numpy(dtype=float)
 
 
 class ARIMAForecaster:
@@ -100,7 +132,9 @@ class ARIMAForecaster:
         return preds
 
 
-def _make_lag_frame(series: pd.Series, lags: list[int] = [1, 2, 3, 4]) -> pd.DataFrame:
+def _make_lag_frame(series: pd.Series, lags: list[int] | None = None) -> pd.DataFrame:
+    if lags is None:
+        lags = [1, 2, 3, 4, 12]
     df = pd.DataFrame({"y": series.astype(float)})
     for lag in lags:
         df[f"lag_{lag}"] = df["y"].shift(lag)
@@ -127,6 +161,8 @@ def _candidates() -> dict[str, Any]:
     """Fresh, unfitted forecast candidates."""
     return {
         "naive_lag1": LagOneRegressor(),
+        "seasonal_naive": SeasonalNaiveRegressor(),
+        "recent_mean": RecentMeanRegressor(),
         "mean_baseline": DummyRegressor(strategy="mean"),
         "persistence_linear": LinearRegression(),
         "gradient_boosting": GradientBoostingRegressor(random_state=42, n_estimators=100, max_depth=2, learning_rate=0.03, loss="huber"),
@@ -136,37 +172,62 @@ def _candidates() -> dict[str, Any]:
     }
 
 
-def _train_one(ts: pd.DataFrame, value_col: str, name: str) -> dict[str, Any]:
-    train, val, test = _forecast_splits(ts, value_col)
-    development = pd.concat([train, val])
-    frame = pd.concat([train, val, test])
-    feats = [c for c in frame.columns if c not in {"y", "sample_weight"}]
-    weighted = "sample_weight" in frame
-    train_weight = train["sample_weight"] if weighted else None
-    val_weight = val["sample_weight"] if weighted else None
-    test_weight = test["sample_weight"] if weighted else None
-    lower, upper = (0.0, 1.0) if "rate" in name else (0.0, None)
+def _prefer_simple_margin() -> float:
+    cfg = model_config("forecasting") or {}
+    return float(cfg.get("prefer_simple_margin", 0.05))
 
-    def bound(values: np.ndarray) -> np.ndarray:
-        return np.clip(values, lower, upper) if upper is not None else np.maximum(values, lower)
 
-    # Rolling-origin selection: refit every candidate on an expanding window
-    # and forecast the next block, across the whole validation period. A single
-    # validation window picked models that lost to the mean on later data.
-    # The window spans the last 36 development months (not just the ~18-month
-    # validation slice): one short window was too noisy to rank candidates.
-    step = 3
-    first_origin = max(24, min(len(train), len(development) - 36))
+def select_forecast_model(
+    validation_mae: dict[str, float],
+    prefer_simple_margin: float | None = None,
+) -> tuple[str, str]:
+    """Choose the deployed forecast model from rolling-origin MAE scores.
+
+    Returns ``(selected_name, best_unpenalised_name)``. When a simple baseline is
+    within ``prefer_simple_margin`` of the overall best MAE, the best simple model
+    is selected so trees only deploy when they clearly win.
+    """
+    if not validation_mae:
+        raise ValueError("validation_mae is empty")
+    margin = _prefer_simple_margin() if prefer_simple_margin is None else float(prefer_simple_margin)
+    best_name = min(validation_mae, key=validation_mae.get)
+    best_mae = validation_mae[best_name]
+    eligible_simple = [
+        name
+        for name in SIMPLE_FORECAST_MODELS
+        if name in validation_mae and validation_mae[name] <= best_mae * (1.0 + margin)
+    ]
+    if eligible_simple:
+        return min(eligible_simple, key=lambda name: validation_mae[name]), best_name
+    return best_name, best_name
+
+
+def _rolling_origin_errors(
+    development: pd.DataFrame,
+    feats: list[str],
+    bound,
+    *,
+    lookback: int = 24,
+    step: int = 2,
+    weighted: bool = False,
+) -> tuple[dict[str, float], dict[str, str], int]:
+    """One-step rolling-origin MAE on the end of ``development`` (walk-forward style)."""
+    if len(development) < lookback + 2:
+        lookback = max(8, len(development) // 3)
+    first_origin = max(lookback, len(development) - lookback)
+    first_origin = min(first_origin, len(development) - 1)
     origins = list(range(first_origin, len(development), step))
     errors: dict[str, list[float]] = {name_: [] for name_ in _candidates()}
     weights: list[float] = []
     failed: dict[str, str] = {}
     for start in origins:
         fit_part = development.iloc[:start]
-        block = development.iloc[start : start + step]
+        block = development.iloc[start : start + 1]
+        if not len(block):
+            continue
         fit_w = fit_part["sample_weight"] if weighted else None
-        block_w = block["sample_weight"].to_numpy() if weighted else np.ones(len(block))
-        weights.extend(block_w.tolist())
+        block_w = float(block["sample_weight"].iloc[0]) if weighted else 1.0
+        weights.append(block_w)
         for candidate_name, candidate in _candidates().items():
             if candidate_name in failed:
                 continue
@@ -176,18 +237,38 @@ def _train_one(ts: pd.DataFrame, value_col: str, name: str) -> dict[str, Any]:
             except Exception as exc:  # noqa: BLE001 - e.g. statsmodels missing / no convergence
                 failed[candidate_name] = str(exc)
                 continue
-            errors[candidate_name].extend(np.abs(block["y"].to_numpy() - block_pred).tolist())
-    w = np.asarray(weights)
+            errors[candidate_name].append(abs(float(block["y"].iloc[0]) - float(block_pred[0])))
+    w = np.asarray(weights, dtype=float)
     validation_mae = {
-        k: float(np.average(v, weights=w)) for k, v in errors.items() if k not in failed and len(v) == len(w)
+        k: float(np.average(v, weights=w))
+        for k, v in errors.items()
+        if k not in failed and len(v) == len(w) and len(v)
     }
-    best_name = min(validation_mae, key=validation_mae.get)
-    # Prefer a baseline when a complex model is not clearly (>=2%) better.
-    selected_name = best_name
-    for baseline in ("mean_baseline", "naive_lag1"):
-        if baseline in validation_mae and validation_mae[baseline] <= validation_mae[best_name] * 1.02:
-            selected_name = baseline
-            break
+    return validation_mae, failed, len(origins)
+
+
+def _train_one(ts: pd.DataFrame, value_col: str, name: str) -> dict[str, Any]:
+    train, val, test = _forecast_splits(ts, value_col)
+    development = pd.concat([train, val])
+    frame = pd.concat([train, val, test])
+    feats = [c for c in frame.columns if c not in {"y", "sample_weight"}]
+    weighted = "sample_weight" in frame
+    test_weight = test["sample_weight"] if weighted else None
+    lower, upper = (0.0, 1.0) if "rate" in name else (0.0, None)
+
+    def bound(values: np.ndarray) -> np.ndarray:
+        return np.clip(values, lower, upper) if upper is not None else np.maximum(values, lower)
+
+    # One-step rolling-origin on the last ~24 development months — matches the
+    # walk-forward backtest protocol so selection no longer overfits a short
+    # multi-step validation block that favoured ExtraTrees.
+    step = 2
+    lookback = 24
+    validation_mae, failed, n_origins = _rolling_origin_errors(
+        development, feats, bound, lookback=lookback, step=step, weighted=weighted
+    )
+    margin = _prefer_simple_margin()
+    selected_name, best_name = select_forecast_model(validation_mae, prefer_simple_margin=margin)
     candidates = _candidates()
     model = candidates[selected_name]
     development_weight = development["sample_weight"] if weighted else None
@@ -208,15 +289,20 @@ def _train_one(ts: pd.DataFrame, value_col: str, name: str) -> dict[str, Any]:
         "selected_model": selected_name,
         "failed_candidates": failed,
         "validation_mae": validation_mae,
-        "selection_method": f"rolling-origin over validation period ({len(origins)} refits, step {step}); baseline preferred within 2%",
+        "selection_method": (
+            f"one-step rolling-origin on last ~{lookback} development months "
+            f"({n_origins} origins, step {step}); simple models preferred within {margin:.0%}"
+        ),
+        "prefer_simple_margin": margin,
         "best_unpenalised_model": best_name,
         "validation_selected_mae": validation_mae[selected_name],
         "naive_lag1_test_mae": naive_mae,
         "mean_baseline_test_mae": mean_mae,
         "beats_naive_baseline_on_test": model_mae < naive_mae,
         "beats_mean_baseline_on_test": model_mae < mean_mae,
-        "test_result_note": "Selected with validation data only; test comparison is a final holdout diagnostic.",
-        "is_baseline": selected_name in {"mean_baseline", "naive_lag1"},
+        "test_result_note": "Selected with development rolling-origin only; test comparison is a final holdout diagnostic.",
+        "is_baseline": selected_name
+        in {"mean_baseline", "naive_lag1", "seasonal_naive", "recent_mean"},
         "metric_weighting": "shipment_count_weighted" if weighted else "unweighted",
         "n_train": len(development),
         "n_validation": len(val),
@@ -348,4 +434,8 @@ def train_forecasts() -> dict[str, Any]:
 
 
 if __name__ == "__main__":
-    print(train_forecasts())
+    # Import the package module so joblib pickles estimators under a stable
+    # module path (not __main__), which walk-forward backtests can unpickle.
+    from scope.models.forecasting.train_forecast import train_forecasts as _train
+
+    print(_train())

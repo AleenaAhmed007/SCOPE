@@ -26,11 +26,13 @@ regression:
     colsample_bytree: 0.8
 
 forecasting:
-  candidates: [naive_lag1, mean_baseline, persistence_linear, gradient_boosting, random_forest, extra_trees, arima]
+  candidates: [naive_lag1, seasonal_naive, recent_mean, mean_baseline, persistence_linear, gradient_boosting, random_forest, extra_trees, arima]
   arima_order_selection: aic       # (p,d,q) in {0..2}x{0,1}x{0,1}, optional seasonal AR(12)
   horizon: 1                       # rolling one-step-ahead
   frequency: monthly
   per_product_group: true
+  # Deploy a simple model when its rolling-origin MAE is within this fraction of the best.
+  prefer_simple_margin: 0.05
 
 clustering:
   algorithm: kmeans

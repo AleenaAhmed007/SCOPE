@@ -189,16 +189,20 @@ def backtest_forecasts() -> dict[str, Any]:
                 except Exception:  # noqa: BLE001
                     continue
                 errors.setdefault(name, []).append(abs(pred - float(nxt["y"].iloc[0])))
-        n = max(len(v) for v in errors.values())
-        mae = {k: float(np.mean(v)) for k, v in errors.items() if len(v) == n}
+        n = max((len(v) for v in errors.values()), default=0)
+        mae = {k: float(np.mean(v)) for k, v in errors.items() if len(v) == n and n}
         bundle_name = "forecast_late_rate_monthly" if col == "late_rate" else "forecast_volume_quantity_monthly"
-        deployed = joblib.load(paths["models"] / bundle_name / "model.joblib").get("selected_model")
+        try:
+            deployed = joblib.load(paths["models"] / bundle_name / "model.joblib").get("selected_model")
+        except FileNotFoundError:
+            deployed = None
+        ranking = sorted(mae, key=mae.get) if mae else []
         out[col] = {
             "n_origins": n,
             "mae": mae,
-            "best": min(mae, key=mae.get),
+            "best": ranking[0] if ranking else None,
             "deployed_model": deployed,
-            "deployed_rank": sorted(mae, key=mae.get).index(deployed) + 1 if deployed in mae else None,
+            "deployed_rank": (ranking.index(deployed) + 1) if deployed in mae else None,
         }
     return out
 
