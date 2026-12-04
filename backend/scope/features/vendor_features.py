@@ -51,7 +51,11 @@ def attach_train_only_vendor_stats(
     and test rows and excludes the current row's own outcome.
     """
     del train  # retained in the signature for compatibility with callers
-    columns = ["vendor_hist_late_rate", "vendor_hist_median_delay"]
+    columns = [
+        "vendor_hist_late_rate",
+        "vendor_hist_median_delay",
+        "vendor_hist_shipment_count",
+    ]
     result = full.copy()
     for feature in columns:
         result[feature] = float("nan")
@@ -83,6 +87,7 @@ def attach_train_only_vendor_stats(
             if n_prior == 0:
                 continue
             result.at[row_index, "vendor_hist_late_rate"] = float(late_values[:n_prior].mean())
+            result.at[row_index, "vendor_hist_shipment_count"] = float(n_prior)
             prior_delays = delays[:n_prior]
             prior_delays = prior_delays[np.isfinite(prior_delays)]
             if len(prior_delays):

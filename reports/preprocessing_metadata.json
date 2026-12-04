@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-29T05:32:36.027378+00:00",
+  "generated_at": "2026-12-04T13:00:48.989481+00:00",
   "column_mapping": {
     "ID": "ID",
     "Project Code": "Project_Code",
@@ -147,11 +147,11 @@
     "training_recommendation": "An experimental proxy classifier can be trained only after excluding Opening_Stock and Line_Item_Quantity, which exactly define the flag. The augmented inventory source remains unverified; retain the rule audit and do not present proxy metrics as operational validation."
   },
   "outputs": {
-    "interim": "C:\\Users\\User\\Desktop\\projects\\SCOPE\\SCOPE\\data\\interim\\shipments_normalized.csv",
-    "shipments": "C:\\Users\\User\\Desktop\\projects\\SCOPE\\SCOPE\\data\\processed\\shipments.csv",
-    "vendor_features": "C:\\Users\\User\\Desktop\\projects\\SCOPE\\SCOPE\\data\\processed\\vendor_features.csv",
-    "delay_timeseries": "C:\\Users\\User\\Desktop\\projects\\SCOPE\\SCOPE\\data\\processed\\delay_timeseries.csv",
-    "volume_timeseries": "C:\\Users\\User\\Desktop\\projects\\SCOPE\\SCOPE\\data\\processed\\volume_timeseries.csv",
-    "inventory_experiment": "C:\\Users\\User\\Desktop\\projects\\SCOPE\\SCOPE\\data\\processed\\inventory_experiment.csv"
+    "interim": "D:\\SCOPE\\SCOPE\\data\\interim\\shipments_normalized.csv",
+    "shipments": "D:\\SCOPE\\SCOPE\\data\\processed\\shipments.csv",
+    "vendor_features": "D:\\SCOPE\\SCOPE\\data\\processed\\vendor_features.csv",
+    "delay_timeseries": "D:\\SCOPE\\SCOPE\\data\\processed\\delay_timeseries.csv",
+    "volume_timeseries": "D:\\SCOPE\\SCOPE\\data\\processed\\volume_timeseries.csv",
+    "inventory_experiment": "D:\\SCOPE\\SCOPE\\data\\processed\\inventory_experiment.csv"
   }
 }

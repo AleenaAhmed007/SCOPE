@@ -95,6 +95,41 @@ def f1_optimal_threshold(y: np.ndarray, proba: np.ndarray) -> float:
     return float(thresholds[int(np.argmax(f1))])
 
 
+def precision_constrained_threshold(
+    y: np.ndarray,
+    proba: np.ndarray,
+    min_precision: float = 0.35,
+) -> tuple[float, dict[str, float]]:
+    """Pick the F1-best threshold among those meeting ``min_precision``.
+
+    Falls back to unconstrained F1-optimal when no threshold clears the floor.
+    Returns ``(threshold, diagnostics)``.
+    """
+    from sklearn.metrics import precision_recall_curve
+
+    precision, recall, thresholds = precision_recall_curve(y, proba)
+    if not len(thresholds):
+        return 0.5, {"min_precision": min_precision, "constraint_met": False, "fallback": "default"}
+    f1 = 2 * precision[:-1] * recall[:-1] / (precision[:-1] + recall[:-1] + 1e-12)
+    eligible = np.where(precision[:-1] >= min_precision)[0]
+    if len(eligible):
+        idx = int(eligible[np.argmax(f1[eligible])])
+        met = True
+        fallback = None
+    else:
+        idx = int(np.argmax(f1))
+        met = False
+        fallback = "unconstrained_f1"
+    return float(thresholds[idx]), {
+        "min_precision": float(min_precision),
+        "constraint_met": met,
+        "fallback": fallback,
+        "precision_at_threshold": float(precision[idx]),
+        "recall_at_threshold": float(recall[idx]),
+        "f1_at_threshold": float(f1[idx]),
+    }
+
+
 def calibration_report(y: np.ndarray, proba: np.ndarray, n_bins: int = 10) -> dict[str, Any]:
     """Brier score, expected calibration error and mean predicted vs actual."""
     from sklearn.metrics import brier_score_loss

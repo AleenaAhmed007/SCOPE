@@ -4,7 +4,9 @@ random_seed: 42
 # Values below document what the training code uses.
 classification:
   algorithm: xgboost
-  baseline: logistic_regression   # proposal baseline; random_forest also compared
+  baseline: logistic_regression   # proposal baseline; random_forest/lightgbm also compared
+  selection_metric: pr_auc        # choose family/hparams on validation PR-AUC
+  min_precision: 0.35             # F1-best threshold among those clearing this floor
   params:
     n_estimators: 200
     max_depth: 5

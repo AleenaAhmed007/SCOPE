@@ -39,7 +39,8 @@ def test_vendor_history_uses_only_previously_delivered_outcomes() -> None:
     assert pd.isna(result.loc[1, "vendor_hist_late_rate"])
     assert result.loc[2, "vendor_hist_late_rate"] == 0.5
     assert result.loc[2, "vendor_hist_median_delay"] == 8.5
-    assert "vendor_hist_shipment_count" not in result.columns
+    assert result.loc[2, "vendor_hist_shipment_count"] == 2.0
+    assert pd.isna(result.loc[0, "vendor_hist_shipment_count"])
 
 
 def test_inventory_rule_agreement_is_exact() -> None:
