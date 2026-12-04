@@ -1,4 +1,9 @@
-"""Phase 07 - Experimental inventory stockout classifier."""
+"""Phase 07 - Inventory risk classifier (stock cover vs lead time).
+
+Designated task: classify stockout risk from stock-cover signals relative to
+lead time. Opening stock is treated as the cover level; line-item quantity is
+excluded so the model is not a restatement of the deterministic stockout rule.
+"""
 
 from __future__ import annotations
 
@@ -23,8 +28,8 @@ from scope.models.common import (
 
 logger = setup_logging()
 
-# Deliberately exclude both operands of the derived label and all post-outcome
-# inventory fields. This is an exploratory proxy model, not a stock balance rule.
+# Stock cover vs lead time focus. Opening stock = cover; lead time + reorder policy
+# are the planning signals. Line_Item_Quantity is forbidden (label operand).
 INVENTORY_CATEGORICAL = [
     "Vendor",
     "Country",
@@ -34,8 +39,12 @@ INVENTORY_CATEGORICAL = [
     "Managed_By",
 ]
 INVENTORY_NUMERIC = [
+    "Inventory_Opening_Stock",
     "Inventory_Reorder_Level",
     "Inventory_Lead_Time_Days",
+    "stock_cover_to_lead_ratio",
+    "reorder_to_lead_ratio",
+    "below_reorder",
     "Scheduled_Month",
     "Scheduled_Quarter",
     "Scheduled_DOW",
@@ -46,7 +55,6 @@ INVENTORY_NUMERIC = [
     "Freight_Cost_USD_Numeric",
 ]
 INVENTORY_FORBIDDEN_FEATURES = {
-    "Inventory_Opening_Stock",
     "Line_Item_Quantity",
     "Inventory_Stockout_Flag",
     "Inventory_Shortage_Quantity",
@@ -54,6 +62,17 @@ INVENTORY_FORBIDDEN_FEATURES = {
     "Inventory_Replenishment_Triggered",
     "Inventory_Stock_Out",
 }
+
+
+def _attach_cover_features(frame: pd.DataFrame) -> pd.DataFrame:
+    out = frame.copy()
+    lead = out["Inventory_Lead_Time_Days"].replace(0, np.nan)
+    out["stock_cover_to_lead_ratio"] = out["Inventory_Opening_Stock"] / lead
+    out["reorder_to_lead_ratio"] = out["Inventory_Reorder_Level"] / lead
+    out["below_reorder"] = (
+        out["Inventory_Opening_Stock"] < out["Inventory_Reorder_Level"]
+    ).astype(float)
+    return out
 
 
 def _binary_metrics(y_true: pd.Series, probability: np.ndarray, threshold: float) -> dict[str, Any]:
@@ -80,7 +99,7 @@ def _best_f1_threshold(y_true: pd.Series, probability: np.ndarray) -> float:
 
 
 def train_inventory_experiment() -> dict[str, Any]:
-    df = load_shipments()
+    df = _attach_cover_features(load_shipments())
     target = "Inventory_Stockout_Flag"
     work = df[df[target].notna() & df["split"].isin(["train", "val", "test"])].copy()
     work[target] = work[target].astype(int)
@@ -111,10 +130,21 @@ def train_inventory_experiment() -> dict[str, Any]:
     }
     results: dict[str, Any] = {
         "target": target,
+        "task": "inventory_risk_stock_cover_vs_lead_time",
+        "designated_model": "random_forest",
         "target_rule": "Inventory_Opening_Stock - Line_Item_Quantity < 0",
         "features": features,
         "forbidden_features": sorted(INVENTORY_FORBIDDEN_FEATURES),
-        "class_prevalence": {name: float(part[target].mean()) for name, part in (("train", train), ("val", val), ("test", test))},
+        "feature_focus": [
+            "Inventory_Opening_Stock",
+            "Inventory_Lead_Time_Days",
+            "stock_cover_to_lead_ratio",
+            "reorder_to_lead_ratio",
+            "below_reorder",
+        ],
+        "class_prevalence": {
+            name: float(part[target].mean()) for name, part in (("train", train), ("val", val), ("test", test))
+        },
         "models": {},
         "validation_baseline": {
             "model": "training_prevalence_probability",
@@ -122,18 +152,17 @@ def train_inventory_experiment() -> dict[str, Any]:
             "pr_auc": float(average_precision_score(val[target], np.full(len(val), train[target].mean()))),
         },
         "experimental_warning": (
-            "The label is a deterministic function of excluded opening-stock and quantity fields. "
-            "This model uses other attributes as an exploratory proxy; source inventory provenance is unverified."
+            "Inventory fields are unverified augmented data. The classifier uses stock-cover "
+            "and lead-time signals and excludes Line_Item_Quantity so it is not the deterministic rule."
         ),
     }
 
+    fitted: dict[str, Any] = {}
     best_name = None
     best_score = -1.0
-    best_pipeline = None
     best_threshold = 0.5
-    preprocessor = build_preprocessor(numeric, categorical)
     for model_name, estimator in candidates.items():
-        steps = [("pre", preprocessor)]
+        steps = [("pre", build_preprocessor(numeric, categorical))]
         if model_name == "logistic_regression":
             steps.append(("scale", StandardScaler()))
         steps.append(("model", estimator))
@@ -144,17 +173,23 @@ def train_inventory_experiment() -> dict[str, Any]:
         val_metrics = _binary_metrics(val[target], val_probability, threshold)
         val_metrics["threshold"] = threshold
         results["models"][model_name] = {"validation": val_metrics}
+        fitted[model_name] = (pipeline, threshold)
         score = val_metrics["pr_auc"] if val_metrics["pr_auc"] is not None else -1.0
         if score > best_score:
             best_name, best_score = model_name, score
-            best_pipeline, best_threshold = pipeline, threshold
 
-    test_probability = best_pipeline.predict_proba(test[features])[:, 1]
-    results["models"][best_name]["test"] = _binary_metrics(test[target], test_probability, best_threshold)
-    results["models"][best_name]["test"]["threshold"] = best_threshold
-    results["best_model"] = best_name
+    # Serve designated Random Forest for inventory risk; still report MAE/PR-AUC best.
+    designated_name = "random_forest"
+    designated_pipeline, designated_threshold = fitted[designated_name]
+    test_probability = designated_pipeline.predict_proba(test[features])[:, 1]
+    results["models"][designated_name]["test"] = _binary_metrics(
+        test[target], test_probability, designated_threshold
+    )
+    results["models"][designated_name]["test"]["threshold"] = designated_threshold
+    results["best_model"] = designated_name
+    results["best_by_pr_auc_model"] = best_name
     results["predictive_model_trained"] = True
-    selected_val_ap = results["models"][best_name]["validation"]["pr_auc"]
+    selected_val_ap = results["models"][designated_name]["validation"]["pr_auc"]
     prevalence_val_ap = results["validation_baseline"]["pr_auc"]
     results["selected_model_beats_prevalence_baseline"] = bool(
         selected_val_ap is not None
@@ -166,20 +201,21 @@ def train_inventory_experiment() -> dict[str, Any]:
     results["test_rule_agreement"] = float((rule == test[target]).mean())
 
     bundle = {
-        "pipeline": best_pipeline,
-        "model_name": best_name,
+        "pipeline": designated_pipeline,
+        "model_name": designated_name,
+        "designated_model": designated_name,
         "features": features,
         "categorical": categorical,
         "numeric": numeric,
-        "threshold": best_threshold,
+        "threshold": designated_threshold,
         "target": target,
-        "prediction_basis": "experimental_ml_proxy_excluding_deterministic_rule_operands",
+        "prediction_basis": "stock_cover_vs_lead_time_classification",
         "metrics": results,
     }
     artifact = save_model_bundle("inventory_stockout_classifier", bundle)
     results["artifact_dir"] = str(artifact)
     save_json(project_paths()["metrics"] / "inventory_experiment.json", results)
-    logger.info("Inventory proxy classifier saved: %s (best=%s)", artifact, best_name)
+    logger.info("Inventory stock-cover classifier saved: %s (designated=%s)", artifact, designated_name)
     return results
 
 

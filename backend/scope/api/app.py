@@ -57,6 +57,14 @@ def _bundle(name: str):
 @app.on_event("startup")
 def startup() -> None:
     init_db()
+    # Pre-load RAG neural models in the background so Documents never blocks
+    # the browser on a cold HuggingFace download.
+    try:
+        from scope.rag.embeddings import warmup_neural_models
+
+        warmup_neural_models(background=True)
+    except Exception:
+        pass
 
 
 @app.get("/health")

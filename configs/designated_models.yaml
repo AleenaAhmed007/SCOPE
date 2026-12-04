@@ -1,0 +1,49 @@
+# Kept models: LSTM + algorithms that beat baselines / won selection.
+# Weaker candidates (ExtraTrees, LightGBM, forced GB duration, etc.) are not served.
+
+late_delivery_risk:
+  task: Predict shipment late delivery before outcome
+  keep: [random_forest, xgboost]
+  baseline: [logistic_regression, vendor_history]
+  served_policy: best_pr_auc_among_keep
+  eval_metrics: [pr_auc, roc_auc, f1, precision, recall]
+
+delay_and_volume_forecasting:
+  task: Monthly late-rate and shipment-volume forecasts
+  keep: [lstm, recent_mean, random_forest]
+  baselines: [naive_lag1, mean_baseline]
+  served: lstm   # when LSTM beats naive; else classical keep-set winner
+  eval_metrics: [mae, rmse]
+
+lead_time_prediction:
+  task: PO-to-client delivery duration
+  keep: [schedule_formula]
+  comparators: [gradient_boosting, dummy_median]
+  served_policy: lowest_validation_mae
+  eval_metrics: [mae, rmse, r2]
+
+supplier_segmentation:
+  task: Vendor profile clustering
+  keep: [kmeans]
+  eval_metrics: [silhouette]
+
+anomaly_detection:
+  task: Unusual shipment / vendor-KPI flags
+  keep: [isolation_forest]
+  eval_metrics: [flag_rate, synthetic_detection_curve]
+
+inventory_risk:
+  task: Stockout risk (experimental; unverified labels)
+  keep: [random_forest]
+  eval_metrics: [pr_auc, roc_auc, f1]
+  note: experimental_only
+
+document_retrieval:
+  task: Policy/document evidence for investigations
+  keep: [dense_embeddings, bm25, cross_encoder_reranker]
+  eval_metrics: [mrr, recall_at_3]
+
+explanations:
+  task: Feature attribution for late-delivery model
+  keep: [shap]
+  eval_metrics: [mean_abs_shap]

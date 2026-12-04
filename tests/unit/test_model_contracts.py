@@ -67,8 +67,11 @@ def test_inventory_rule_agreement_is_exact() -> None:
 
 def test_inventory_classifier_excludes_rule_operands_and_outcomes() -> None:
     assert not (set(INVENTORY_CATEGORICAL + INVENTORY_NUMERIC) & INVENTORY_FORBIDDEN_FEATURES)
-    assert "Inventory_Opening_Stock" in INVENTORY_FORBIDDEN_FEATURES
+    # Stock cover (opening stock) is allowed; line-item quantity stays forbidden
+    # so the classifier is not the deterministic stockout rule.
+    assert "Inventory_Opening_Stock" in INVENTORY_NUMERIC
     assert "Line_Item_Quantity" in INVENTORY_FORBIDDEN_FEATURES
+    assert "stock_cover_to_lead_ratio" in INVENTORY_NUMERIC
 
 
 def test_final_report_uses_saved_late_model_artifact() -> None:

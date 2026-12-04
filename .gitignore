@@ -79,6 +79,17 @@ reports/investigations/*.json
 *.sqlite
 *.sqlite3
 *.db-journal
+.pgdata_scope/
+.pgdata*/
+
+# Regenerated table formats / accidental root dataset copies
+# (canonical CSVs under data/processed and data/raw stay tracked)
+data/**/*.parquet
+/SCMS_with_inventory.csv
+*.parquet
+
+# Local RAG embedding/reranker download cache (use scripts/warmup_rag_models.py)
+reports/models/rag_cache/
 
 # Logs
 *.log

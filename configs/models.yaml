@@ -1,12 +1,14 @@
 # Model hyperparameters and experiment defaults (Phase 0 placeholders)
+# Designated task→algorithm map: configs/designated_models.yaml
 random_seed: 42
 
 # Values below document what the training code uses.
 classification:
-  algorithm: xgboost
-  baseline: logistic_regression   # proposal baseline; random_forest/lightgbm also compared
-  selection_metric: pr_auc        # choose family/hparams on validation PR-AUC
-  min_precision: 0.35             # F1-best threshold among those clearing this floor
+  keep: [xgboost, random_forest]  # late-delivery risk (served from these)
+  algorithm: random_forest
+  baseline: logistic_regression
+  selection_metric: pr_auc
+  min_precision: 0.35
   params:
     n_estimators: 200
     max_depth: 5
@@ -16,8 +18,10 @@ classification:
     eval_metric: logloss
 
 regression:
-  algorithm: xgboost
-  objective: reg:absoluteerror    # selection metric is MAE
+  keep: [schedule_formula]       # serve MAE winner (usually schedule formula)
+  comparators: [gradient_boosting, dummy_median]
+  algorithm: schedule_formula
+  objective: reg:absoluteerror
   params:
     n_estimators: 200
     max_depth: 6
@@ -26,27 +30,37 @@ regression:
     colsample_bytree: 0.8
 
 forecasting:
-  candidates: [naive_lag1, seasonal_naive, recent_mean, mean_baseline, persistence_linear, gradient_boosting, random_forest, extra_trees, arima]
-  arima_order_selection: aic       # (p,d,q) in {0..2}x{0,1}x{0,1}, optional seasonal AR(12)
-  horizon: 1                       # rolling one-step-ahead
+  keep: [lstm, recent_mean, random_forest]
+  served: lstm                   # when LSTM beats naive
+  candidates: [naive_lag1, recent_mean, mean_baseline, random_forest]
+  horizon: 1
   frequency: monthly
   per_product_group: true
-  # Deploy a simple model when its rolling-origin MAE is within this fraction of the best.
   prefer_simple_margin: 0.05
 
 clustering:
+  designated: kmeans
   algorithm: kmeans
   params:
     n_clusters: 4
     random_state: 42
 
 anomaly:
+  designated: isolation_forest
   algorithm: isolation_forest
   primary: vendor_kpi              # supplier KPIs per vendor-quarter
   params:
     contamination: 0.05
     random_state: 42
 
+inventory:
+  designated: random_forest
+  task: stock_cover_vs_lead_time
+
 explainability:
+  designated: shap
   method: shap
   sample_size: 200
+
+document_retrieval:
+  designated: [dense_embeddings, bm25, cross_encoder_reranker]

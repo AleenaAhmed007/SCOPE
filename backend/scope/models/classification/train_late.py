@@ -1,9 +1,8 @@
 """Phase 03 — Late delivery classification.
 
-Per the proposal: XGBoost compared against a Logistic Regression baseline.
-Random Forest and (when installed) LightGBM are additional tree comparisons.
-Model selection uses validation PR-AUC; the decision threshold maximises F1
-among thresholds that clear a minimum precision floor.
+Kept models: XGBoost and Random Forest (served from best validation PR-AUC).
+Baseline: Logistic Regression (comparison only).
+Threshold: F1-best among scores meeting a minimum precision floor.
 """
 
 from __future__ import annotations
@@ -45,14 +44,6 @@ from scope.models.common import (
 )
 
 logger = setup_logging()
-
-try:
-    from lightgbm import LGBMClassifier
-
-    _HAS_LIGHTGBM = True
-except ImportError:  # pragma: no cover - optional dependency
-    LGBMClassifier = None  # type: ignore[misc, assignment]
-    _HAS_LIGHTGBM = False
 
 CAT = [
     "Country",
@@ -169,6 +160,7 @@ def _candidate_grid() -> list[tuple[str, Any, dict[str, Any]]]:
             )
         )
 
+    # Single linear baseline for comparison; not eligible to become the served model.
     grid.append(
         (
             "logistic_regression",
@@ -181,26 +173,6 @@ def _candidate_grid() -> list[tuple[str, Any, dict[str, Any]]]:
             {"C": 1.0},
         )
     )
-
-    if _HAS_LIGHTGBM:
-        for num_leaves, lr in ((31, 0.05), (63, 0.05), (31, 0.08)):
-            grid.append(
-                (
-                    "lightgbm",
-                    LGBMClassifier(
-                        n_estimators=300,
-                        num_leaves=num_leaves,
-                        learning_rate=lr,
-                        subsample=0.8,
-                        colsample_bytree=0.8,
-                        class_weight="balanced",
-                        random_state=42,
-                        n_jobs=2,
-                        verbose=-1,
-                    ),
-                    {"num_leaves": num_leaves, "learning_rate": lr},
-                )
-            )
     return grid
 
 
@@ -248,9 +220,10 @@ def train_late_delivery() -> dict[str, Any]:
             "recency_half_life_days": RECENCY_HALF_LIFE_DAYS,
             "sample_weight_mean": float(sample_weight.mean()),
             "sample_weight_min": float(sample_weight.min()),
-            "lightgbm_available": _HAS_LIGHTGBM,
         },
-        "proposal_comparison": "xgboost vs logistic_regression (baseline); random_forest/lightgbm extra",
+        "kept_models": ["xgboost", "random_forest"],
+        "baseline_models": ["logistic_regression"],
+        "proposal_comparison": "kept: xgboost + random_forest; baseline: logistic_regression",
     }
 
     train_prevalence = float(train["is_late"].mean())
@@ -322,7 +295,8 @@ def train_late_delivery() -> dict[str, Any]:
                 "val_metrics": val_metrics,
             }
 
-        if score > best_score:
+        # Serve only XGBoost / Random Forest (kept performers). Logistic is baseline-only.
+        if family in {"xgboost", "random_forest"} and score > best_score:
             best_score = score
             best_name = family
             best_pipe = pipe
