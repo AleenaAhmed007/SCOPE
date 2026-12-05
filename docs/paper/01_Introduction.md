@@ -1,24 +1,24 @@
 # 1. Introduction
 
-HIV treatment programmes that ship antiretroviral (ARV) medicines and diagnostic kits depend on many vendors, freight modes, and destination countries. Production and shipping delays can leave goods unavailable for scheduled in-country distribution, and that shortfall can interrupt antiretroviral therapy when the clinic runs out of stock [1]. Country supply plans and logistics dashboards already describe orders and stock positions [1], [2]. What planners still need, before a missed date becomes a stockout, is an early view of which orders are at risk, which operational factors drive that risk, and which contractual or policy rules apply once a delay is likely.
+Modern supply chains move goods through many suppliers, carriers, and warehouses. A late supplier or a missed shipment can empty stock at the next node, raise freight cost, and, in health-commodity programmes, interrupt clinic supply [1]. The warning signs of that failure sit in two places at once: structured records such as orders, scheduled and actual delivery dates, quantities, and costs, and unstructured text such as contracts, service-level agreements, and procurement policies. In practice these two sources are still read apart, often by hand, so disruption risk is noticed late [1], [2].
 
-Existing tools answer only parts of that question. Predictive models trained on public SCMS-style shipment histories can rank late-delivery risk from order, vendor, country, and mode fields [2], [3]. Feature-attribution methods such as SHAP can show which inputs moved a score [4], yet a probability and a feature list still leave the analyst without the clause, penalty, or escalation step that should follow. Large language model (LLM) assistants write fluent explanations over tables and documents, but generated text can contain numbers or citations that are not supported by any source [5]. Retrieval-augmented generation (RAG) conditions answers on retrieved passages [6], which helps, but retrieval alone does not check that every claim in a finished report still matches a stored model output or document chunk. In the literature survey carried out for this project, we found no open, low-cost system that joins leakage-aware delivery prediction, passage-cited document retrieval, and an explicit claim check before the report reaches a planner.
+Published tools close only parts of this need. Business-intelligence dashboards summarise what has already happened. Standalone machine-learning models can score late-delivery risk on public SCMS-style shipment histories, and methods such as SHAP can show which features moved a score [3], [4], but a probability alone does not link the case to a contract clause or escalation rule. General-purpose large language model (LLM) assistants can talk over tables and documents, yet they are known to invent unsupported figures and citations [5]. Retrieval-augmented generation (RAG) grounds answers in retrieved passages [6], which helps, but retrieval by itself does not verify that every claim in a finished report still matches a stored computation or source chunk. Across the literature survey prepared for this project, and as framed in the project proposal, four gaps remain open: structured operational data and business documents are rarely investigated in one workflow; LLM statements are not consistently checked against the analytics and passages that should support them; investigation steps are still mostly manual and prompt-driven rather than planned as an agent workflow; and there is no widely available open system that returns a disruption report only after each claim has been matched to evidence.
 
-That gap is not only academic. If a report overstates delay risk, staff may escalate the wrong vendor or move buffer stock that was not needed. If it understates risk, a high-risk shipment can pass without attention until the clinic is short. In either case the decision (escalate, re-route, hold stock, or wait) rests on whether the claim can be traced to evidence.
+That gap matters for the decision a planner must take. An unsupported delay claim can trigger the wrong escalation, move buffer stock that was not required, or leave a high-risk order untouched until the clinic is short. A decision-maker cannot safely escalate, re-route, or wait on a statement that cannot be traced to a model output or a cited document.
 
-This project aims to design and evaluate SCOPE (Supply Chain Operations and Predictive Evidence System), an evidence-grounded agentic pipeline that (i) predicts late-delivery risk and related operational signals on a time-ordered health-commodity shipment dataset, (ii) explains selected predictions with SHAP, (iii) retrieves policy and contract passages through hybrid RAG with passage-level citations, and (iv) stores evidence in a ledger and rejects report claims whose values or citations cannot be matched to those sources. Section II describes the methods. Section III reports the evaluation. Section IV outlines limitations and future work.
+This project aims to design and evaluate SCOPE (Supply Chain Operations and Predictive Evidence System): an evidence-grounded agentic pipeline that takes one investigation goal, runs leakage-aware predictive and descriptive analyses on a public SCMS delivery-history dataset, retrieves supporting contract and policy passages through hybrid RAG, stores findings in an Evidence Ledger, and uses a Checker to label each report claim as supported, corrected, or unsupported before the result is shown. Section II describes the methods. Section III reports the evaluation. Section IV outlines limitations and future work.
 
 ---
 
 ## References used in this Introduction
 
-Renumber these to match your literature-survey bibliography if your teacher already fixed that list. Cite only papers you opened.
+Renumber to match your literature-survey bibliography. Keep only papers you opened. Replace [2] and [3] with the exact survey entries if your teacher already fixed that list.
 
-[1] C. Larson, R. Burn, A. Minnick-Sakal, M. O’Keefe Douglas, and J. Kuritsky, “Strategies to reduce risks in ARV supply chains in the developing world,” *Global Health: Science and Practice*, vol. 2, no. 4, pp. 395–402, 2014. DOI: 10.9745/GHSP-D-14-00105. PMC: PMC4307856.
+[1] C. Larson, R. Burn, A. Minnick-Sakal, M. O’Keefe Douglas, and J. Kuritsky, “Strategies to reduce risks in ARV supply chains in the developing world,” *Global Health: Science and Practice*, vol. 2, no. 4, pp. 395–402, 2014. DOI: 10.9745/GHSP-D-14-00105.
 
-[2] Replace with your survey source on HIV/ARV commodity visibility or SCMS dashboards (for example GHSC-PSM PPMR-HIV / Warehouse ADVISER material if that is what you reviewed). Keep the claim only if that source supports it.
+[2] Your literature-survey source on supply-chain visibility / dashboards / HIV commodity monitoring (for example GHSC-PSM PPMR-HIV material if that is what you reviewed).
 
-[3] Replace with the late-delivery / SCMS machine-learning paper from your literature survey (the public PEPFAR/SCMS delivery-history dataset is the usual data source). Do not invent a title.
+[3] Your literature-survey paper on late-delivery prediction using SCMS or similar health-commodity shipment data.
 
 [4] S. M. Lundberg and S.-I. Lee, “A unified approach to interpreting model predictions,” in *Advances in Neural Information Processing Systems (NeurIPS)*, 2017.
 
@@ -26,7 +26,7 @@ Renumber these to match your literature-survey bibliography if your teacher alre
 
 [6] P. Lewis et al., “Retrieval-augmented generation for knowledge-intensive NLP tasks,” in *Advances in Neural Information Processing Systems (NeurIPS)*, 2020.
 
-Optional extra if your survey already includes interpretability trade-offs:
+Optional if already in your survey:
 
 [7] C. Rudin, “Stop explaining black box machine learning models for high stakes decisions and use interpretable models instead,” *Nature Machine Intelligence*, vol. 1, no. 5, pp. 206–215, 2019. DOI: 10.1038/s42256-019-0048-x.
 
@@ -36,14 +36,14 @@ Optional extra if your survey already includes interpretability trade-offs:
 
 | Para | Move | Content |
 |---|---|---|
-| 1 | Known | ARV multi-vendor logistics; delay → stockout; planners need risk + drivers + rules |
-| 2 | Gap | ML score ≠ action; SHAP ≠ policy; LLM hallucination; RAG without claim check; survey found no open verified stack |
-| 3 | Why it matters | Wrong escalate / buffer / missed clinic — decision depends on verified claims |
-| 4 | Objective | Four aims SCOPE will answer in Methods |
+| 1 | Known | Multi-node supply chains; delay → stockout; signals split across tables and documents |
+| 2 | Gap | Dashboards / ML score / SHAP / LLM hallucination / RAG without claim check; four open gaps from survey + proposal |
+| 3 | Why it matters | Escalate / buffer / wait decisions need traceable claims |
+| 4 | Objective | SCOPE: plan → analyse SCMS data → RAG → ledger → Checker |
 
-## Honest note on plagiarism and “0 AI detection”
+## Source alignment
 
-- Teacher rule that matters: keep plagiarism **≤10%** with proper references. Above 15% is zero marks.
-- No tool can truthfully promise **0% AI detection**. Detectors are unreliable. What works: original wording, short cited facts, and a light personal edit after paste.
-- Do **not** copy your old proposal PDF in large chunks into Turnitin; paraphrase.
-- Swap [2] and [3] for the exact entries already in `SCOPE_Base_paper_review` so the introduction and literature survey cite the same papers.
+- Uses research gaps from `SCOPE proposal tds` (integration, claim verification, autonomous planning).
+- Uses SCMS Delivery History Dataset framing from the TDS proposal (not DataCo).
+- Paraphrased; do not paste proposal sentences into Turnitin unchanged.
+- After paste, change 2–3 phrases in your own voice before submission.
