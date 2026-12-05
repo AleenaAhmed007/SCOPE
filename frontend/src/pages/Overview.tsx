@@ -295,9 +295,12 @@ export default function Overview() {
             >
               {isAuthenticated ? "Open dashboard" : "Sign in for analytics"}
             </Link>
-            <a href="#approach" className="btn-ghost">
+            <Link to="/how-it-works" className="btn-ghost">
               How it works
-            </a>
+            </Link>
+            <Link to="/business" className="btn-ghost">
+              For your business
+            </Link>
           </motion.div>
         </motion.div>
 

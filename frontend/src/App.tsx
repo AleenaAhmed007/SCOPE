@@ -1,22 +1,33 @@
 import { useEffect, useState } from "react";
-import { NavLink, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
+import { Link, NavLink, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { motion, useScroll, useSpring } from "framer-motion";
 import {
+  BookOpen,
   BrainCircuit,
+  Briefcase,
   FileSearch,
   Gauge,
   Home,
   LogIn,
   LogOut,
+  Mail,
+  Menu,
   Package,
   ShieldCheck,
   Sparkles,
   Truck,
+  Users,
+  X,
+  type LucideIcon,
 } from "lucide-react";
 import api from "./api";
 import { clearLogoutRedirect, useAuth } from "./auth/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Overview from "./pages/Overview";
+import About from "./pages/About";
+import HowItWorks from "./pages/HowItWorks";
+import Business from "./pages/Business";
+import Contact from "./pages/Contact";
 import Dashboard from "./pages/Dashboard";
 import Orders from "./pages/Orders";
 import Vendors from "./pages/Vendors";
@@ -26,7 +37,13 @@ import Investigate from "./pages/Investigate";
 import Evidence from "./pages/Evidence";
 import Login from "./pages/Login";
 
-const publicLinks = [{ to: "/", label: "Home", icon: Home }] as const;
+const siteLinks = [
+  { to: "/", label: "Home", icon: Home },
+  { to: "/about", label: "About us", icon: Users },
+  { to: "/how-it-works", label: "How to", icon: BookOpen },
+  { to: "/business", label: "For business", icon: Briefcase },
+  { to: "/contact", label: "Contact", icon: Mail },
+] as const;
 
 const analyticsLinks = [
   { to: "/dashboard", label: "Dashboard", icon: Gauge },
@@ -40,12 +57,9 @@ const analyticsLinks = [
 
 function Logo() {
   return (
-    <NavLink to="/" className="group flex items-center gap-2.5">
+    <NavLink to="/" className="group flex shrink-0 items-center gap-2.5">
       <span className="relative grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-cyan to-violet">
-        <motion.span
-          className="absolute inset-[3px] rounded-[9px] bg-void"
-          initial={false}
-        />
+        <motion.span className="absolute inset-[3px] rounded-[9px] bg-void" initial={false} />
         <motion.svg
           viewBox="0 0 24 24"
           className="relative h-5 w-5"
@@ -99,7 +113,7 @@ function AuthControls() {
 
   if (!isAuthenticated) {
     return (
-      <NavLink to="/login" className="btn-ghost shrink-0 px-3 py-1.5 text-[13px]">
+      <NavLink to="/login" className="btn-primary shrink-0 px-3.5 py-1.5 text-[13px]">
         <LogIn size={14} />
         <span className="hidden sm:inline">Sign in</span>
       </NavLink>
@@ -111,15 +125,53 @@ function AuthControls() {
       <span className="hidden max-w-[9rem] truncate font-mono text-[11px] text-muted lg:inline">
         {user?.name}
       </span>
-      <button
-        type="button"
-        className="btn-ghost shrink-0 px-3 py-1.5 text-[13px]"
-        onClick={() => logout("/")}
-      >
+      <button type="button" className="btn-ghost shrink-0 px-3 py-1.5 text-[13px]" onClick={() => logout("/")}>
         <LogOut size={14} />
         <span className="hidden sm:inline">Sign out</span>
       </button>
     </div>
+  );
+}
+
+function NavPill({
+  to,
+  label,
+  icon: Icon,
+  end,
+  layoutId,
+  showLabel = true,
+}: {
+  to: string;
+  label: string;
+  icon: LucideIcon;
+  end?: boolean;
+  layoutId: string;
+  showLabel?: boolean;
+}) {
+  return (
+    <NavLink
+      to={to}
+      end={end}
+      className={({ isActive }) =>
+        `relative flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors ${
+          isActive ? "text-void" : "text-muted hover:text-fg"
+        }`
+      }
+    >
+      {({ isActive }) => (
+        <>
+          {isActive && (
+            <motion.span
+              layoutId={layoutId}
+              className="absolute inset-0 rounded-full bg-gradient-to-r from-cyan to-violet-soft"
+              transition={{ type: "spring", stiffness: 420, damping: 34 }}
+            />
+          )}
+          <Icon size={14} className="relative" />
+          {showLabel && <span className="relative">{label}</span>}
+        </>
+      )}
+    </NavLink>
   );
 }
 
@@ -143,8 +195,7 @@ export default function App() {
   const { scrollYProgress } = useScroll();
   const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 24 });
   const [scrolled, setScrolled] = useState(false);
-
-  const links = isAuthenticated ? [...publicLinks, ...analyticsLinks] : [...publicLinks];
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -154,6 +205,7 @@ export default function App() {
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
+    setMenuOpen(false);
   }, [location.pathname]);
 
   useEffect(() => {
@@ -164,7 +216,6 @@ export default function App() {
 
   return (
     <div className="relative min-h-screen overflow-x-hidden">
-      {/* ambient background */}
       <div className="pointer-events-none fixed inset-0 -z-10">
         <div className="bg-grid mask-fade absolute inset-0 animate-grid-pan opacity-60" />
         <motion.div
@@ -186,53 +237,110 @@ export default function App() {
 
       <header
         className={`sticky top-0 z-40 transition-all duration-300 ${
-          scrolled ? "border-b border-line bg-void/75 backdrop-blur-xl" : "border-b border-transparent"
+          scrolled ? "border-b border-line bg-void/80 backdrop-blur-xl" : "border-b border-transparent"
         }`}
       >
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:gap-6 sm:px-6">
+        <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:px-6">
           <Logo />
-          <nav className="no-scrollbar -mr-2 flex flex-1 justify-end overflow-x-auto pr-2 lg:mr-0 lg:pr-0">
-            <ul className="flex items-center gap-1 rounded-full border border-line bg-surface/60 p-1 backdrop-blur">
-              {links.map(({ to, label, icon: Icon }) => (
+
+          {/* Desktop site nav */}
+          <nav className="ml-2 hidden flex-1 items-center gap-2 lg:flex">
+            <ul className="flex items-center gap-0.5 rounded-full border border-line bg-surface/60 p-1 backdrop-blur">
+              {siteLinks.map(({ to, label, icon }) => (
+                <li key={to}>
+                  <NavPill to={to} label={label} icon={icon} end={to === "/"} layoutId="site-nav-pill" />
+                </li>
+              ))}
+            </ul>
+
+            {isAuthenticated && (
+              <ul className="no-scrollbar flex max-w-[46%] items-center gap-0.5 overflow-x-auto rounded-full border border-cyan/20 bg-cyan/[0.04] p-1 backdrop-blur">
+                {analyticsLinks.map(({ to, label, icon }) => (
+                  <li key={to}>
+                    <NavPill to={to} label={label} icon={icon} layoutId="analytics-nav-pill" />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </nav>
+
+          <div className="ml-auto flex items-center gap-2">
+            <ApiStatus />
+            <AuthControls />
+            <button
+              type="button"
+              className="btn-ghost px-2.5 py-1.5 lg:hidden"
+              aria-expanded={menuOpen}
+              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              onClick={() => setMenuOpen((v) => !v)}
+            >
+              {menuOpen ? <X size={18} /> : <Menu size={18} />}
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile / tablet menu */}
+        {menuOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="border-t border-line bg-void/95 px-4 py-4 backdrop-blur-xl lg:hidden"
+          >
+            <p className="mb-2 font-mono text-[10px] uppercase tracking-widest text-muted">Explore</p>
+            <ul className="grid gap-1">
+              {siteLinks.map(({ to, label, icon: Icon }) => (
                 <li key={to}>
                   <NavLink
                     to={to}
                     end={to === "/"}
                     className={({ isActive }) =>
-                      `relative flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors ${
-                        isActive ? "text-void" : "text-muted hover:text-fg"
+                      `flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm ${
+                        isActive ? "bg-cyan/15 text-cyan" : "text-fg/90 hover:bg-white/[0.04]"
                       }`
                     }
                   >
-                    {({ isActive }) => (
-                      <>
-                        {isActive && (
-                          <motion.span
-                            layoutId="nav-pill"
-                            className="absolute inset-0 rounded-full bg-gradient-to-r from-cyan to-violet-soft"
-                            transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                          />
-                        )}
-                        <Icon size={14} className="relative" />
-                        <span className="relative hidden md:inline">{label}</span>
-                      </>
-                    )}
+                    <Icon size={16} />
+                    {label}
                   </NavLink>
                 </li>
               ))}
             </ul>
-          </nav>
-          <div className="flex items-center gap-2">
-            <ApiStatus />
-            <AuthControls />
-          </div>
-        </div>
+            {isAuthenticated && (
+              <>
+                <p className="mb-2 mt-4 font-mono text-[10px] uppercase tracking-widest text-muted">
+                  Analytics
+                </p>
+                <ul className="grid gap-1 sm:grid-cols-2">
+                  {analyticsLinks.map(({ to, label, icon: Icon }) => (
+                    <li key={to}>
+                      <NavLink
+                        to={to}
+                        className={({ isActive }) =>
+                          `flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm ${
+                            isActive ? "bg-cyan/15 text-cyan" : "text-fg/90 hover:bg-white/[0.04]"
+                          }`
+                        }
+                      >
+                        <Icon size={16} />
+                        {label}
+                      </NavLink>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </motion.div>
+        )}
       </header>
 
       <main className="mx-auto max-w-7xl px-4 pb-20 pt-8 sm:px-6">
         <Routes>
           <Route element={<PageShell />}>
             <Route path="/" element={<Overview />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/how-it-works" element={<HowItWorks />} />
+            <Route path="/business" element={<Business />} />
+            <Route path="/contact" element={<Contact />} />
             <Route path="/login" element={<Login />} />
             <Route element={<ProtectedRoute />}>
               <Route path="/dashboard" element={<Dashboard />} />
@@ -249,9 +357,46 @@ export default function App() {
       </main>
 
       <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-xs text-muted sm:px-6">
-          <span>SCOPE — Supply Chain Operations and Predictive Evidence System</span>
-          <span>Institute of Data Sciences · UET Lahore</span>
+        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1.2fr_1fr_1fr]">
+          <div>
+            <p className="font-display text-lg font-semibold">SCOPE</p>
+            <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted">
+              Supply Chain Operations and Predictive Evidence System — Institute of Data Sciences · UET
+              Lahore
+            </p>
+          </div>
+          <div>
+            <p className="font-mono text-[11px] uppercase tracking-wider text-muted">Site</p>
+            <ul className="mt-3 space-y-2 text-sm">
+              {siteLinks.map((l) => (
+                <li key={l.to}>
+                  <Link to={l.to} className="text-fg/80 hover:text-cyan">
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <p className="font-mono text-[11px] uppercase tracking-wider text-muted">Get started</p>
+            <ul className="mt-3 space-y-2 text-sm">
+              <li>
+                <Link to="/login" className="text-fg/80 hover:text-cyan">
+                  Sign in for analytics
+                </Link>
+              </li>
+              <li>
+                <Link to="/contact" className="text-fg/80 hover:text-cyan">
+                  Contact for business analysis
+                </Link>
+              </li>
+              <li>
+                <Link to="/how-it-works" className="text-fg/80 hover:text-cyan">
+                  How to use SCOPE
+                </Link>
+              </li>
+            </ul>
+          </div>
         </div>
       </footer>
     </div>
