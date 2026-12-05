@@ -23,6 +23,7 @@ import {
 import NetworkHero from "../components/NetworkHero";
 import { CountUp, fadeUp, stagger } from "../components/ui";
 import { getDashboard } from "../api";
+import { useAuth } from "../auth/AuthContext";
 
 const goals = [
   "Identify suppliers likely to cause disruption next month",
@@ -234,10 +235,15 @@ function AgentFlow() {
 }
 
 export default function Overview() {
+  const { isAuthenticated } = useAuth();
   const [stats, setStats] = useState<any>(null);
   useEffect(() => {
     getDashboard().then(setStats).catch(() => setStats(null));
   }, []);
+
+  const investigateTo = isAuthenticated ? "/investigate" : "/login";
+  const dashboardTo = isAuthenticated ? "/dashboard" : "/login";
+  const evidenceTo = isAuthenticated ? "/evidence" : "/login";
 
   return (
     <div>
@@ -272,18 +278,29 @@ export default function Overview() {
             <div className="min-w-0 flex-1 truncate py-1.5">
               <Typewriter />
             </div>
-            <Link to="/investigate" className="btn-primary shrink-0 px-4 py-2">
+            <Link
+              to={investigateTo}
+              state={isAuthenticated ? undefined : { from: "/investigate" }}
+              className="btn-primary shrink-0 px-4 py-2"
+            >
               Run <ArrowRight size={15} />
             </Link>
           </motion.div>
 
           <motion.div variants={fadeUp} className="mt-6 flex flex-wrap gap-3">
-            <Link to="/dashboard" className="btn-ghost">
-              Open dashboard
+            <Link
+              to={dashboardTo}
+              state={isAuthenticated ? undefined : { from: "/dashboard" }}
+              className="btn-ghost"
+            >
+              {isAuthenticated ? "Open dashboard" : "Sign in for analytics"}
             </Link>
-            <a href="#approach" className="btn-ghost">
+            <Link to="/how-it-works" className="btn-ghost">
               How it works
-            </a>
+            </Link>
+            <Link to="/business" className="btn-ghost">
+              For your business
+            </Link>
           </motion.div>
         </motion.div>
 
@@ -550,11 +567,20 @@ export default function Overview() {
             Launch an investigation and watch the agents plan, analyse, retrieve and verify in real time.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link to="/investigate" className="btn-primary">
-              Start an investigation <ArrowRight size={16} />
+            <Link
+              to={investigateTo}
+              state={isAuthenticated ? undefined : { from: "/investigate" }}
+              className="btn-primary"
+            >
+              {isAuthenticated ? "Start an investigation" : "Sign in to investigate"}{" "}
+              <ArrowRight size={16} />
             </Link>
-            <Link to="/evidence" className="btn-ghost">
-              Browse the evidence ledger
+            <Link
+              to={evidenceTo}
+              state={isAuthenticated ? undefined : { from: "/evidence" }}
+              className="btn-ghost"
+            >
+              {isAuthenticated ? "Browse the evidence ledger" : "Sign in for evidence"}
             </Link>
           </div>
         </div>
