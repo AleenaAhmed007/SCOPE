@@ -17,17 +17,17 @@ traceable evidence?
 \begin{figure*}[!t]
 \centering
 \begin{adjustbox}{max width=\textwidth}
-\begin{tikzpicture}[node distance=5mm and 7mm]
-  \node[data, text width=22mm] (csv) {Shipment records\\(SCMS CSV)};
-  \node[doc, below=6mm of csv, text width=22mm] (docs) {Policy and SLA\\documents};
-  \node[model, right=of csv, text width=25mm] (ml) {ML services\\{\scriptsize classify, regress, forecast,}\\{\scriptsize cluster, anomaly, SHAP}};
-  \node[doc, right=of docs, text width=25mm] (rag) {Retrieval services\\{\scriptsize dense + BM25, RRF,}\\{\scriptsize reranking, citations}};
-  \node[app, right=of ml, yshift=-7mm, text width=22mm] (agents) {LangGraph\\agent workflow};
+\begin{tikzpicture}[node distance=4mm and 6mm]
+  \node[data, text width=24mm] (csv) {SCMS shipment\\CSV (10{,}324 rows)};
+  \node[doc, below=5mm of csv, text width=24mm] (docs) {FAR clauses +\\synthetic policies};
+  \node[model, right=of csv, text width=34mm] (ml) {ML services\\{\scriptsize Late: random forest}\\{\scriptsize Duration: schedule formula}\\{\scriptsize Forecast: Extra Trees}\\{\scriptsize Segments: K-means}\\{\scriptsize Anomaly: isolation forest}\\{\scriptsize Explain: SHAP}};
+  \node[doc, right=of docs, text width=34mm] (rag) {Hybrid RAG\\{\scriptsize BGE-small + BM25}\\{\scriptsize RRF merge}\\{\scriptsize MiniLM rerank}\\{\scriptsize passage citations}};
+  \node[app, right=of ml, yshift=-8mm, text width=22mm] (agents) {LangGraph\\investigation};
   \node[evid, right=of agents, text width=18mm] (ledger) {Evidence\\ledger};
   \node[evid, right=of ledger, text width=18mm] (check) {Claim\\checker};
-  \node[app, right=of check, text width=18mm] (api) {FastAPI\\back end};
-  \node[app, right=of api, text width=18mm] (ui) {React\\front end};
-  \node[data, below=7mm of ledger, xshift=12mm, text width=34mm] (db) {PostgreSQL store};
+  \node[app, right=of check, text width=18mm] (api) {FastAPI};
+  \node[app, right=of api, text width=18mm] (ui) {React UI};
+  \node[data, below=8mm of ledger, xshift=12mm, text width=36mm] (db) {PostgreSQL (ledger, runs, metadata)};
 
   \draw[arr] (csv) -- (ml);
   \draw[arr] (docs) -- (rag);
@@ -41,8 +41,9 @@ traceable evidence?
   \draw[arr, <->, dashed] (check) -- (check |- db.north);
 \end{tikzpicture}
 \end{adjustbox}
-\caption{System architecture of SCOPE. Model outputs and retrieved passages
-are stored as evidence and validated before they reach the user.}
+\caption{System architecture of SCOPE with the estimators used in the final
+pipeline. Model outputs and retrieved passages are stored as evidence and
+validated before they reach the user.}
 \label{fig:arch}
 \end{figure*}
 
@@ -72,27 +73,29 @@ The audit found the following:
 \begin{figure}[!t]
 \centering
 \begin{adjustbox}{max width=\columnwidth}
-\begin{tikzpicture}[node distance=4mm]
-  \node[data, text width=40mm] (raw) {Raw SCMS data (10{,}324 rows)};
-  \node[data, below=of raw, text width=40mm] (audit) {Data audit and EDA};
+\begin{tikzpicture}[node distance=3.5mm]
+  \node[data, text width=42mm] (raw) {Raw SCMS data (10{,}324 rows)};
+  \node[data, below=of raw, text width=42mm] (audit) {Data audit and EDA};
   \node[dec, below=of audit] (ok) {Field valid and\\leakage-free?};
-  \node[evid, right=6mm of ok, text width=22mm] (flag) {Flag as unverified;\\exclude from features};
-  \node[data, below=of ok, text width=40mm] (tgt) {Cleaning and target construction};
-  \node[data, below=of tgt, text width=40mm] (feat) {Point-in-time feature engineering};
-  \node[data, below=of feat, text width=40mm] (split) {Chronological split (70/15/15)};
-  \node[model, below=of split, text width=40mm] (train) {Train candidates; select on validation};
-  \node[model, below=of train, text width=40mm] (test) {Single test run against baselines};
-  \node[evid, below=of test, text width=40mm] (shap) {SHAP explanations to evidence ledger};
+  \node[evid, right=5mm of ok, text width=22mm] (flag) {Flag unverified\\(e.g.\ inventory)};
+  \node[data, below=of ok, text width=42mm] (tgt) {Clean; build late / duration targets};
+  \node[data, below=of tgt, text width=42mm] (feat) {Point-in-time features + vendor history};
+  \node[data, below=of feat, text width=42mm] (split) {Chronological split 70/15/15};
+  \node[model, below=of split, text width=42mm] (train) {Train task candidates on train};
+  \node[model, below=of train, text width=42mm] (sel) {Select on validation\\{\scriptsize late$\to$RF; duration$\to$schedule}\\{\scriptsize forecast$\to$Extra Trees; $k{=}4$}};
+  \node[model, below=of sel, text width=42mm] (test) {One test run vs baselines};
+  \node[evid, below=of test, text width=42mm] (shap) {SHAP + scores $\to$ evidence ledger};
 
   \draw[arr] (raw) -- (audit);
   \draw[arr] (audit) -- (ok);
   \draw[arr] (ok) -- node[lbl, above]{no} (flag);
   \draw[arr] (ok) -- node[lbl, right]{yes} (tgt);
-  \foreach \a/\b in {tgt/feat, feat/split, split/train, train/test, test/shap}
+  \foreach \a/\b in {tgt/feat, feat/split, split/train, train/sel, sel/test, test/shap}
     \draw[arr] (\a) -- (\b);
 \end{tikzpicture}
 \end{adjustbox}
-\caption{Flowchart of the data preparation and modelling procedure.}
+\caption{Data preparation and modelling flow used in the final pipeline.
+Validation selects the estimators; the test split is scored once.}
 \label{fig:flow}
 \end{figure}
 
@@ -265,16 +268,16 @@ trained models and deterministic code supply the figures.
 \begin{figure}[!t]
 \centering
 \begin{adjustbox}{max width=\columnwidth}
-\begin{tikzpicture}[node distance=4mm and 5mm]
-  \node[app, text width=26mm] (q) {User query};
-  \node[app, below=of q, text width=26mm] (plan) {Planner};
-  \node[model, below left=5mm and -6mm of plan, text width=24mm] (da) {Data analyst\\{\scriptsize (ML tools)}};
-  \node[doc, below right=5mm and -6mm of plan, text width=24mm] (dr) {Document researcher\\{\scriptsize (hybrid RAG)}};
-  \node[evid, below=22mm of plan, text width=26mm] (ew) {Evidence writer};
-  \node[evid, below=of ew, text width=26mm] (chk) {Claim checker};
-  \node[dec, below=of chk] (ok) {All claims\\supported?};
-  \node[evid, right=6mm of ok, text width=17mm] (rev) {Revise claims\\{\scriptsize (once)}};
-  \node[app, below=of ok, text width=26mm] (rw) {Report writer};
+\begin{tikzpicture}[node distance=3.5mm and 4mm]
+  \node[app, text width=28mm] (q) {User query (+ order ID)};
+  \node[app, below=of q, text width=28mm] (plan) {Planner};
+  \node[model, below left=5mm and -8mm of plan, text width=30mm] (da) {Data analyst\\{\scriptsize RF late risk}\\{\scriptsize schedule duration}\\{\scriptsize isolation-forest flag}};
+  \node[doc, below right=5mm and -8mm of plan, text width=30mm] (dr) {Document researcher\\{\scriptsize BGE + BM25}\\{\scriptsize RRF + MiniLM}};
+  \node[evid, below=26mm of plan, text width=30mm] (ew) {Evidence writer $\to$ ledger};
+  \node[evid, below=of ew, text width=30mm] (chk) {Claim checker\\{\scriptsize cite / chunk / number / F1$\ge$0.42}};
+  \node[dec, below=of chk] (ok) {Claims\\supported?};
+  \node[evid, right=5mm of ok, text width=18mm] (rev) {Drop unsupported\\claims (once)};
+  \node[app, below=of ok, text width=30mm] (rw) {Report writer};
 
   \draw[arr] (q) -- (plan);
   \draw[arr] (plan) -- (da);
@@ -289,7 +292,10 @@ trained models and deterministic code supply the figures.
   \draw[arr] (ok) -- node[lbl, right]{yes} (rw);
 \end{tikzpicture}
 \end{adjustbox}
-\caption{Multi-agent investigation workflow with a checker-driven revision step.}
+\caption{LangGraph investigation flow used in SCOPE. The data analyst calls
+the saved late, duration and anomaly services; the document researcher calls
+hybrid RAG; the checker may drop unsupported claims once before the report
+is written.}
 \label{fig:agents}
 \end{figure}
 
