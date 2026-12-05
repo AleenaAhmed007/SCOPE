@@ -1,14 +1,18 @@
-import { Navigate, useLocation } from "react-router-dom";
-import { useAuth } from "../auth/AuthContext";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { peekLogoutRedirect, useAuth } from "../auth/AuthContext";
 
-/** Redirects unauthenticated users to login, preserving the intended destination. */
-export default function ProtectedRoute({ children }: { children: React.ReactNode }) {
+/** Layout guard: unauthenticated users are sent to login; children render via Outlet. */
+export default function ProtectedRoute() {
   const { isAuthenticated } = useAuth();
   const location = useLocation();
 
   if (!isAuthenticated) {
+    const logoutTo = peekLogoutRedirect();
+    if (logoutTo) {
+      return <Navigate to={logoutTo} replace />;
+    }
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }
 
-  return <>{children}</>;
+  return <Outlet />;
 }

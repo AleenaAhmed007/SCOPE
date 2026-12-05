@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
-import { AnimatePresence, motion, useScroll, useSpring } from "framer-motion";
+import { NavLink, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
+import { motion, useScroll, useSpring } from "framer-motion";
 import {
   BrainCircuit,
   FileSearch,
@@ -14,7 +14,7 @@ import {
   Truck,
 } from "lucide-react";
 import api from "./api";
-import { useAuth } from "./auth/AuthContext";
+import { clearLogoutRedirect, useAuth } from "./auth/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Overview from "./pages/Overview";
 import Dashboard from "./pages/Dashboard";
@@ -96,7 +96,6 @@ function ApiStatus() {
 
 function AuthControls() {
   const { isAuthenticated, user, logout } = useAuth();
-  const navigate = useNavigate();
 
   if (!isAuthenticated) {
     return (
@@ -115,15 +114,26 @@ function AuthControls() {
       <button
         type="button"
         className="btn-ghost shrink-0 px-3 py-1.5 text-[13px]"
-        onClick={() => {
-          logout();
-          navigate("/");
-        }}
+        onClick={() => logout("/")}
       >
         <LogOut size={14} />
         <span className="hidden sm:inline">Sign out</span>
       </button>
     </div>
+  );
+}
+
+function PageShell() {
+  const location = useLocation();
+  return (
+    <motion.div
+      key={location.pathname}
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+    >
+      <Outlet />
+    </motion.div>
   );
 }
 
@@ -145,6 +155,12 @@ export default function App() {
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (!isAuthenticated && location.pathname === "/") {
+      clearLogoutRedirect();
+    }
+  }, [isAuthenticated, location.pathname]);
 
   return (
     <div className="relative min-h-screen overflow-x-hidden">
@@ -213,78 +229,24 @@ export default function App() {
         </div>
       </header>
 
-      <AnimatePresence mode="wait">
-        <motion.main
-          key={location.pathname}
-          initial={{ opacity: 0, y: 12, filter: "blur(4px)" }}
-          animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-          exit={{ opacity: 0, y: -8, filter: "blur(4px)" }}
-          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-          className="mx-auto max-w-7xl px-4 pb-20 pt-8 sm:px-6"
-        >
-          <Routes location={location}>
+      <main className="mx-auto max-w-7xl px-4 pb-20 pt-8 sm:px-6">
+        <Routes>
+          <Route element={<PageShell />}>
             <Route path="/" element={<Overview />} />
             <Route path="/login" element={<Login />} />
-            <Route
-              path="/dashboard"
-              element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/orders"
-              element={
-                <ProtectedRoute>
-                  <Orders />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/vendors"
-              element={
-                <ProtectedRoute>
-                  <Vendors />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/risk"
-              element={
-                <ProtectedRoute>
-                  <Risk />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/documents"
-              element={
-                <ProtectedRoute>
-                  <Documents />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/investigate"
-              element={
-                <ProtectedRoute>
-                  <Investigate />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/evidence"
-              element={
-                <ProtectedRoute>
-                  <Evidence />
-                </ProtectedRoute>
-              }
-            />
+            <Route element={<ProtectedRoute />}>
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/orders" element={<Orders />} />
+              <Route path="/vendors" element={<Vendors />} />
+              <Route path="/risk" element={<Risk />} />
+              <Route path="/documents" element={<Documents />} />
+              <Route path="/investigate" element={<Investigate />} />
+              <Route path="/evidence" element={<Evidence />} />
+            </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </motion.main>
-      </AnimatePresence>
+          </Route>
+        </Routes>
+      </main>
 
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-xs text-muted sm:px-6">
