@@ -17,17 +17,29 @@ traceable evidence?
 \begin{figure*}[!t]
 \centering
 \begin{adjustbox}{max width=\textwidth}
-\begin{tikzpicture}[node distance=4mm and 6mm]
-  \node[data, text width=24mm] (csv) {SCMS shipment\\CSV (10{,}324 rows)};
-  \node[doc, below=5mm of csv, text width=24mm] (docs) {FAR clauses +\\synthetic policies};
-  \node[model, right=of csv, text width=34mm] (ml) {ML services\\{\scriptsize Late: random forest}\\{\scriptsize Duration: schedule formula}\\{\scriptsize Forecast: Extra Trees}\\{\scriptsize Segments: K-means}\\{\scriptsize Anomaly: isolation forest}\\{\scriptsize Explain: SHAP}};
-  \node[doc, right=of docs, text width=34mm] (rag) {Hybrid RAG\\{\scriptsize BGE-small + BM25}\\{\scriptsize RRF merge}\\{\scriptsize MiniLM rerank}\\{\scriptsize passage citations}};
-  \node[app, right=of ml, yshift=-8mm, text width=22mm] (agents) {LangGraph\\investigation};
-  \node[evid, right=of agents, text width=18mm] (ledger) {Evidence\\ledger};
-  \node[evid, right=of ledger, text width=18mm] (check) {Claim\\checker};
-  \node[app, right=of check, text width=18mm] (api) {FastAPI};
-  \node[app, right=of api, text width=18mm] (ui) {React UI};
-  \node[data, below=8mm of ledger, xshift=12mm, text width=36mm] (db) {PostgreSQL (ledger, runs, metadata)};
+\begin{tikzpicture}[node distance=5mm and 7mm]
+  \node[data, text width=23mm] (csv) {SCMS shipment\\CSV (10{,}324 rows)};
+  \node[doc, below=7mm of csv, text width=23mm] (docs) {FAR clauses +\\synthetic policies};
+  \node[model, right=of csv, text width=40mm, align=left, inner sep=3pt] (ml) {%
+    \centering\textbf{ML services}\\[1pt]
+    {\scriptsize
+    Late: RF\quad
+    Duration: schedule\\
+    Forecast: Extra Trees\\
+    K-means;\ Isolation Forest\\
+    Explain: SHAP}};
+  \node[doc, right=of docs, text width=40mm, align=left, inner sep=3pt] (rag) {%
+    \centering\textbf{Hybrid RAG}\\[1pt]
+    {\scriptsize
+    BGE-small + BM25\\
+    RRF merge;\ MiniLM rerank\\
+    Passage citations}};
+  \node[app, right=of ml, yshift=-10mm, text width=20mm] (agents) {LangGraph\\investigation};
+  \node[evid, right=of agents, text width=17mm] (ledger) {Evidence\\ledger};
+  \node[evid, right=of ledger, text width=17mm] (check) {Claim\\checker};
+  \node[app, right=of check, text width=16mm] (api) {FastAPI};
+  \node[app, right=of api, text width=16mm] (ui) {React UI};
+  \node[data, below=9mm of ledger, xshift=10mm, text width=38mm] (db) {PostgreSQL (ledger, runs, metadata)};
 
   \draw[arr] (csv) -- (ml);
   \draw[arr] (docs) -- (rag);
@@ -41,9 +53,7 @@ traceable evidence?
   \draw[arr, <->, dashed] (check) -- (check |- db.north);
 \end{tikzpicture}
 \end{adjustbox}
-\caption{System architecture of SCOPE with the estimators used in the final
-pipeline. Model outputs and retrieved passages are stored as evidence and
-validated before they reach the user.}
+\caption{System architecture of SCOPE}
 \label{fig:arch}
 \end{figure*}
 
