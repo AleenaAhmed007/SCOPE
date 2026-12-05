@@ -1,17 +1,21 @@
 import { useEffect, useState } from "react";
-import { NavLink, Route, Routes, useLocation } from "react-router-dom";
+import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion, useScroll, useSpring } from "framer-motion";
 import {
   BrainCircuit,
   FileSearch,
   Gauge,
   Home,
+  LogIn,
+  LogOut,
   Package,
   ShieldCheck,
   Sparkles,
   Truck,
 } from "lucide-react";
 import api from "./api";
+import { useAuth } from "./auth/AuthContext";
+import ProtectedRoute from "./components/ProtectedRoute";
 import Overview from "./pages/Overview";
 import Dashboard from "./pages/Dashboard";
 import Orders from "./pages/Orders";
@@ -20,9 +24,11 @@ import Risk from "./pages/Risk";
 import Documents from "./pages/Documents";
 import Investigate from "./pages/Investigate";
 import Evidence from "./pages/Evidence";
+import Login from "./pages/Login";
 
-const links = [
-  { to: "/", label: "Overview", icon: Home },
+const publicLinks = [{ to: "/", label: "Home", icon: Home }] as const;
+
+const analyticsLinks = [
   { to: "/dashboard", label: "Dashboard", icon: Gauge },
   { to: "/orders", label: "Orders", icon: Package },
   { to: "/vendors", label: "Vendors", icon: Truck },
@@ -78,7 +84,7 @@ function ApiStatus() {
   }, []);
   const color = ok == null ? "bg-muted" : ok ? "bg-ok" : "bg-risk";
   return (
-    <span className="hidden items-center gap-2 rounded-full border border-line bg-white/[0.03] px-3 py-1.5 font-mono text-[11px] text-muted lg:inline-flex">
+    <span className="hidden items-center gap-2 rounded-full border border-line bg-white/[0.03] px-3 py-1.5 font-mono text-[11px] text-muted xl:inline-flex">
       <span className="relative flex h-2 w-2">
         {ok && <span className={`absolute inline-flex h-full w-full animate-ping rounded-full ${color} opacity-60`} />}
         <span className={`relative inline-flex h-2 w-2 rounded-full ${color}`} />
@@ -88,11 +94,47 @@ function ApiStatus() {
   );
 }
 
+function AuthControls() {
+  const { isAuthenticated, user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  if (!isAuthenticated) {
+    return (
+      <NavLink to="/login" className="btn-ghost shrink-0 px-3 py-1.5 text-[13px]">
+        <LogIn size={14} />
+        <span className="hidden sm:inline">Sign in</span>
+      </NavLink>
+    );
+  }
+
+  return (
+    <div className="flex shrink-0 items-center gap-2">
+      <span className="hidden max-w-[9rem] truncate font-mono text-[11px] text-muted lg:inline">
+        {user?.name}
+      </span>
+      <button
+        type="button"
+        className="btn-ghost shrink-0 px-3 py-1.5 text-[13px]"
+        onClick={() => {
+          logout();
+          navigate("/");
+        }}
+      >
+        <LogOut size={14} />
+        <span className="hidden sm:inline">Sign out</span>
+      </button>
+    </div>
+  );
+}
+
 export default function App() {
   const location = useLocation();
+  const { isAuthenticated } = useAuth();
   const { scrollYProgress } = useScroll();
   const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 24 });
   const [scrolled, setScrolled] = useState(false);
+
+  const links = isAuthenticated ? [...publicLinks, ...analyticsLinks] : [...publicLinks];
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -131,9 +173,9 @@ export default function App() {
           scrolled ? "border-b border-line bg-void/75 backdrop-blur-xl" : "border-b border-transparent"
         }`}
       >
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:gap-6 sm:px-6">
           <Logo />
-          <nav className="no-scrollbar -mr-4 flex flex-1 justify-end overflow-x-auto pr-4 lg:mr-0 lg:pr-0">
+          <nav className="no-scrollbar -mr-2 flex flex-1 justify-end overflow-x-auto pr-2 lg:mr-0 lg:pr-0">
             <ul className="flex items-center gap-1 rounded-full border border-line bg-surface/60 p-1 backdrop-blur">
               {links.map(({ to, label, icon: Icon }) => (
                 <li key={to}>
@@ -164,7 +206,10 @@ export default function App() {
               ))}
             </ul>
           </nav>
-          <ApiStatus />
+          <div className="flex items-center gap-2">
+            <ApiStatus />
+            <AuthControls />
+          </div>
         </div>
       </header>
 
@@ -179,13 +224,64 @@ export default function App() {
         >
           <Routes location={location}>
             <Route path="/" element={<Overview />} />
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/orders" element={<Orders />} />
-            <Route path="/vendors" element={<Vendors />} />
-            <Route path="/risk" element={<Risk />} />
-            <Route path="/documents" element={<Documents />} />
-            <Route path="/investigate" element={<Investigate />} />
-            <Route path="/evidence" element={<Evidence />} />
+            <Route path="/login" element={<Login />} />
+            <Route
+              path="/dashboard"
+              element={
+                <ProtectedRoute>
+                  <Dashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/orders"
+              element={
+                <ProtectedRoute>
+                  <Orders />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/vendors"
+              element={
+                <ProtectedRoute>
+                  <Vendors />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/risk"
+              element={
+                <ProtectedRoute>
+                  <Risk />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/documents"
+              element={
+                <ProtectedRoute>
+                  <Documents />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/investigate"
+              element={
+                <ProtectedRoute>
+                  <Investigate />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/evidence"
+              element={
+                <ProtectedRoute>
+                  <Evidence />
+                </ProtectedRoute>
+              }
+            />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </motion.main>
       </AnimatePresence>
