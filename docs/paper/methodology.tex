@@ -1,0 +1,323 @@
+%% =====================================================================
+\section{Methodology}\label{sec:method}
+%% =====================================================================
+
+This study used a quantitative, system-building design.
+We built and evaluated an end-to-end pipeline rather than a single model.
+Structured shipment records drive predictive and descriptive analyses.
+Policy documents drive hybrid retrieval.
+Both streams write findings into an evidence ledger.
+A claim checker then validates report text before a web interface shows it.
+Fig.~\ref{fig:arch} summarises the architecture.
+Fig.~\ref{fig:flow} summarises the modelling procedure.
+Each major choice below is stated in past tense and tied to the question in
+Section~\ref{sec:intro}: can disruption risk be predicted and reported with
+traceable evidence?
+
+\begin{figure*}[!t]
+\centering
+\begin{adjustbox}{max width=\textwidth}
+\begin{tikzpicture}[node distance=5mm and 7mm]
+  \node[data, text width=22mm] (csv) {Shipment records\\(SCMS CSV)};
+  \node[doc, below=6mm of csv, text width=22mm] (docs) {Policy and SLA\\documents};
+  \node[model, right=of csv, text width=25mm] (ml) {ML services\\{\scriptsize classify, regress, forecast,}\\{\scriptsize cluster, anomaly, SHAP}};
+  \node[doc, right=of docs, text width=25mm] (rag) {Retrieval services\\{\scriptsize dense + BM25, RRF,}\\{\scriptsize reranking, citations}};
+  \node[app, right=of ml, yshift=-7mm, text width=22mm] (agents) {LangGraph\\agent workflow};
+  \node[evid, right=of agents, text width=18mm] (ledger) {Evidence\\ledger};
+  \node[evid, right=of ledger, text width=18mm] (check) {Claim\\checker};
+  \node[app, right=of check, text width=18mm] (api) {FastAPI\\back end};
+  \node[app, right=of api, text width=18mm] (ui) {React\\front end};
+  \node[data, below=7mm of ledger, xshift=12mm, text width=34mm] (db) {PostgreSQL store};
+
+  \draw[arr] (csv) -- (ml);
+  \draw[arr] (docs) -- (rag);
+  \draw[arr] (ml.east) -- (agents.north west);
+  \draw[arr] (rag.east) -- (agents.south west);
+  \draw[arr] (agents) -- (ledger);
+  \draw[arr] (ledger) -- (check);
+  \draw[arr] (check) -- (api);
+  \draw[arr, <->] (api) -- (ui);
+  \draw[arr, <->, dashed] (ledger) -- (ledger |- db.north);
+  \draw[arr, <->, dashed] (check) -- (check |- db.north);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{System architecture of SCOPE. Model outputs and retrieved passages
+are stored as evidence and validated before they reach the user.}
+\label{fig:arch}
+\end{figure*}
+
+\subsection{Data Source and Audit}
+The structured sample was the public USAID Supply Chain Management System
+(SCMS) delivery-history dataset~\cite{usaid}.
+Our working file contained 10{,}324 shipment rows and 45 columns.
+Inventory fields had been appended to the original SCMS columns.
+We audited the file before any training for three reasons: to recover the
+true late rate, to stop invalid dates from entering labels, and to keep
+unverified inventory fields out of the main models.
+
+The audit found the following:
+\begin{itemize}
+  \item Several date fields contained text placeholders such as
+        ``Date Not Captured''. These cells were flagged and left unparsed.
+        We did not impute calendar dates from neighbouring rows.
+  \item Two inventory columns were constant across the file, and the
+        stockout flag was fully determined by the shortage quantity.
+        Inventory fields were therefore marked \emph{unverified} and
+        excluded from the primary feature set.
+  \item About 11.5\% of shipments with valid dates arrived after the
+        scheduled date, so late delivery was treated as an imbalanced
+        classification problem.
+\end{itemize}
+
+\begin{figure}[!t]
+\centering
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tikzpicture}[node distance=4mm]
+  \node[data, text width=40mm] (raw) {Raw SCMS data (10{,}324 rows)};
+  \node[data, below=of raw, text width=40mm] (audit) {Data audit and EDA};
+  \node[dec, below=of audit] (ok) {Field valid and\\leakage-free?};
+  \node[evid, right=6mm of ok, text width=22mm] (flag) {Flag as unverified;\\exclude from features};
+  \node[data, below=of ok, text width=40mm] (tgt) {Cleaning and target construction};
+  \node[data, below=of tgt, text width=40mm] (feat) {Point-in-time feature engineering};
+  \node[data, below=of feat, text width=40mm] (split) {Chronological split (70/15/15)};
+  \node[model, below=of split, text width=40mm] (train) {Train candidates; select on validation};
+  \node[model, below=of train, text width=40mm] (test) {Single test run against baselines};
+  \node[evid, below=of test, text width=40mm] (shap) {SHAP explanations to evidence ledger};
+
+  \draw[arr] (raw) -- (audit);
+  \draw[arr] (audit) -- (ok);
+  \draw[arr] (ok) -- node[lbl, above]{no} (flag);
+  \draw[arr] (ok) -- node[lbl, right]{yes} (tgt);
+  \foreach \a/\b in {tgt/feat, feat/split, split/train, train/test, test/shap}
+    \draw[arr] (\a) -- (\b);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Flowchart of the data preparation and modelling procedure.}
+\label{fig:flow}
+\end{figure}
+
+\subsection{Targets and Leakage Control}
+For shipment $i$, let $P_i$, $S_i$ and $D_i$ denote the PO-sent, scheduled
+and delivered dates.
+The delay, late label and total duration were defined as
+\begin{align}
+  d_i &= D_i - S_i, \qquad
+  y_i = \begin{cases} 1, & d_i > 0\\ 0, & d_i \le 0 \end{cases} \label{eq:late}\\
+  T_i &= D_i - P_i = (S_i - P_i) + d_i . \label{eq:dur}
+\end{align}
+A label was created only when both of its dates were valid.
+We fixed the \emph{prediction moment} at the point where the order and its
+schedule were known but the outcome was not.
+Features were therefore limited to order attributes available at that moment
+(vendor, country, product group, shipment mode, quantity, value, freight,
+and calendar fields of $S_i$) together with two vendor-history variables:
+past late rate and median delay.
+History variables used only shipments of the same vendor that had already
+been delivered before $S_i$.
+The current row's outcome was never included.
+Rows were sorted by $S_i$ and split chronologically into training
+(7{,}226), validation (1{,}548) and test (1{,}550) sets.
+A chronological split was preferred over a random shuffle so that every
+test period fell after the training window.
+
+\subsection{Predictive and Descriptive Models}
+Table~\ref{tab:models} lists the tasks, candidate estimators and
+baselines used in the final pipeline.
+All supervised models were built as scikit-learn
+pipelines~\cite{pedregosa2011} so that imputation and encoding were fitted
+on training data only.
+
+\begin{table}[!t]
+\caption{Modelling tasks, candidates and baselines}
+\label{tab:models}
+\centering
+\footnotesize
+\begin{tabular}{|p{1.7cm}|p{3.0cm}|p{2.5cm}|}
+\hline
+\textbf{Task} & \textbf{Candidates} & \textbf{Baseline / metric} \\
+\hline
+Late delivery &
+  random forest~\cite{breiman2001},
+  XGBoost~\cite{chen2016},
+  logistic regression &
+  prevalence; vendor-history score;
+  PR-AUC, ROC-AUC, F1 \\
+\hline
+Duration &
+  schedule formula;
+  schedule-anchored gradient boosting,
+  XGBoost, random forest &
+  median duration; MAE \\
+\hline
+Monthly late rate &
+  Extra Trees, random forest,
+  gradient boosting, ARIMA,
+  persistence &
+  naive lag-1; mean; MAE \\
+\hline
+Monthly volume &
+  Extra Trees, random forest,
+  gradient boosting, ARIMA,
+  persistence &
+  naive lag-1; mean; MAE \\
+\hline
+Vendor segments &
+  K-means, $k=2,\dots,8$ &
+  silhouette~\cite{rousseeuw1987} \\
+\hline
+Anomalies &
+  isolation forest~\cite{liu2008} &
+  flag rate (no labels) \\
+\hline
+Inventory proxy
+  (experimental) &
+  random forest,
+  logistic regression &
+  prevalence; PR-AUC \\
+\hline
+\end{tabular}
+\end{table}
+
+For late delivery, each classifier's decision threshold was tuned on the
+validation set.
+The estimator with the best validation score was retained for the single
+held-out test run.
+Because late shipments were uncommon, PR-AUC was reported together with
+ROC-AUC and F1.
+Equation~\eqref{eq:dur} shows that total duration equals a known planned
+lead time plus the unknown delay.
+The duration task therefore treated the schedule formula
+$T_i=(S_i-P_i)$ as the primary estimator and compared schedule-anchored
+regressors that predict only the residual delay.
+For forecasting, shipments were aggregated into monthly series of late rate
+and volume.
+An LSTM was considered and rejected: roughly a decade of monthly points is
+too short a history for a stable recurrent model on this file.
+Vendor clusters and anomaly flags have no ground-truth labels in SCMS, so
+they were kept as descriptive investigation signals rather than scored as
+supervised accuracy.
+A separate inventory experiment asked whether the appended stock fields
+could support a stockout proxy once the two columns that define the
+deterministic stockout rule were removed.
+That experiment was labelled exploratory because the inventory source is
+unverified.
+
+\subsection{Explainability}
+The selected late-delivery classifier was explained with
+SHAP~\cite{lundberg2017}.
+Each prediction was written as a base value plus one additive contribution
+per feature.
+Global summaries and per-order explanations were stored in the ledger with
+the model version.
+We treated SHAP values as a description of model behaviour, not as causal
+proof that a feature produces delay.
+
+\subsection{Hybrid Document Retrieval}
+The document corpus contained three Federal Acquisition Regulation
+clauses~\cite{far} and eight policy documents written by the team.
+Team-written files were labelled synthetic in every interface and report.
+Documents were split by section into chunks of up to 900 characters with a
+150-character overlap.
+Each query was matched in two ways: dense embeddings from a BGE-small
+model~\cite{xiao2023} and Okapi BM25~\cite{robertson2009}.
+The two ranked lists were merged with reciprocal rank
+fusion~\cite{cormack2009},
+\begin{equation}
+  \mathrm{RRF}(c) = \sum_{r\in\{\mathrm{dense},\,\mathrm{BM25}\}}
+  \frac{1}{60 + \mathrm{rank}_r(c)},
+\end{equation}
+and a MiniLM cross-encoder then re-ranked the top candidates.
+When dense or reranking components were unavailable at runtime, BM25
+remained the lexical fallback.
+Every generated sentence carried the identifier of the chunk it used.
+
+\subsection{Evidence Ledger and Claim Checker}
+Every finding was written to a PostgreSQL ledger.
+A finding could be a source row, a prediction, a SHAP contribution, an
+anomaly score or a retrieved chunk.
+Each record stored its source ID, model version, timestamp and validation
+status.
+Before a claim entered a report, the checker applied four tests in order:
+\begin{enumerate}
+  \item the claim must carry a citation;
+  \item the cited chunk must exist in the retrieved set;
+  \item every number in the claim must appear in the cited sentence; and
+  \item the token-overlap F1 between the claim and the cited sentence must
+        be at least 0.42.
+\end{enumerate}
+A claim that failed any test was flagged or removed.
+This rule set was chosen for auditability: each failure mode maps to a
+concrete mismatch against stored evidence.
+
+\subsection{Agentic Investigation Workflow}
+Investigations ran as a LangGraph state graph~\cite{langgraph}
+(Fig.~\ref{fig:agents}).
+The planner decided whether a query needed data analysis, document research
+or both.
+The data analyst called only the saved model services, so it could not
+invent numbers.
+After findings were logged, the checker reviewed claims.
+If any claim was unsupported, one revision pass was allowed before the
+report writer assembled the final answer.
+The design principle was that the language model plans and explains, while
+trained models and deterministic code supply the figures.
+
+\begin{figure}[!t]
+\centering
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tikzpicture}[node distance=4mm and 5mm]
+  \node[app, text width=26mm] (q) {User query};
+  \node[app, below=of q, text width=26mm] (plan) {Planner};
+  \node[model, below left=5mm and -6mm of plan, text width=24mm] (da) {Data analyst\\{\scriptsize (ML tools)}};
+  \node[doc, below right=5mm and -6mm of plan, text width=24mm] (dr) {Document researcher\\{\scriptsize (hybrid RAG)}};
+  \node[evid, below=22mm of plan, text width=26mm] (ew) {Evidence writer};
+  \node[evid, below=of ew, text width=26mm] (chk) {Claim checker};
+  \node[dec, below=of chk] (ok) {All claims\\supported?};
+  \node[evid, right=6mm of ok, text width=17mm] (rev) {Revise claims\\{\scriptsize (once)}};
+  \node[app, below=of ok, text width=26mm] (rw) {Report writer};
+
+  \draw[arr] (q) -- (plan);
+  \draw[arr] (plan) -- (da);
+  \draw[arr] (plan) -- (dr);
+  \draw[arr, dashed] (da) -- (dr);
+  \draw[arr] (da) -- (ew);
+  \draw[arr] (dr) -- (ew);
+  \draw[arr] (ew) -- (chk);
+  \draw[arr] (chk) -- (ok);
+  \draw[arr] (ok) -- node[lbl, above]{no} (rev);
+  \draw[arr] (rev) |- (chk);
+  \draw[arr] (ok) -- node[lbl, right]{yes} (rw);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Multi-agent investigation workflow with a checker-driven revision step.}
+\label{fig:agents}
+\end{figure}
+
+\subsection{Implementation and Evaluation Protocol}
+The back end was packaged as a Python application and served through
+FastAPI.
+The front end was a React and TypeScript client.
+Every value shown in the interface was fetched from the API rather than
+hard-coded in the browser.
+Supervised models were scored once on the held-out test period and always
+next to a baseline on the same rows.
+Forecast candidates were selected on validation MAE; only the selected
+estimator was then compared with naive and mean predictors on the test
+months.
+Retrieval was checked with mean reciprocal rank on 20 hand-written queries.
+That check was treated as a wiring sanity test, not as a production
+relevance benchmark.
+The checker was evaluated by corrupting correct extractive claims
+(changed numbers or fake citations) and measuring detection rate and
+false-positive rate on the controlled set.
+
+\subsection{Ethics and Design Limits}
+The shipment file is a public programme dataset and contains no personally
+identifiable patient records.
+Synthetic policy documents were labelled as such so that readers would not
+mistake them for official contracts.
+Design limits that follow from the method itself are noted here and taken
+up again in the discussion: inventory fields are unverified; anomaly scores
+have no labelled ground truth; the RAG evaluation set is small; and the
+dataset does not record schedule revisions after the original planned date.
+These constraints bound what the Results section can claim.
