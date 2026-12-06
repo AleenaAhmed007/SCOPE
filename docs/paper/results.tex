@@ -1,28 +1,24 @@
 % =====================================================================
 \section{Results}\label{sec:results}
 % =====================================================================
-% Requires: \usepackage{graphicx} \usepackage{booktabs}
+% \usepackage{graphicx}\usepackage{booktabs}
 % \graphicspath{{figures/}{docs/paper/figures/}}
 
-All supervised model results from sequential test splits.
-Forecast models were chosen on the basis of their validation MAE.
-Only these were then assessed using the test months.
-As there is no labelled information used within unsupervised methods,
-only exploratory analysis is provided.
-Neither RAG nor claim checker outputs are considered to be of production
-standard.
+All supervised model results from sequential test splits.Forecast Models were chosen on the basis of
+their validation MAE. Only these were then assessed using the test
+months. As there is no labelled information used within unsupervised
+methods, only exploratory analysis is provided. Neither RAG nor claim
+checker outputs are considered to be of production standard.
 
 \subsection{Late-Delivery Classification}
-Classifier results are shown in Table~\ref{tab:late}.
-Based on validation results, random forest was chosen and deployed.
-It obtained a ROC-AUC of $0.803$, PR-AUC of $0.296$ and F1 of $0.425$
-using a threshold of $0.191$ on the test data.
-Recall was good ($0.858$).
-Precision was poor ($0.283$).
-This is due to delayed deliveries being a fairly rare event, so the test
-data had a prevalence of just $0.118$.
-Fig.~\ref{fig:late_target} shows the late versus on-time balance used to
-form the label.
+
+Classifier results are shown in table~\ref{tab:late}. Based on
+validation results, random forest was chosen and deployed. It obtained
+a ROC-AUC of $0.803$, PR-AUC of $0.296$ and F1 of $0.425$ using a threshold of $0.191$ on the test data.
+
+Recall was good ($0.858$).Pecision was poor ($0.283$). This
+is due to delayed deliveries being a fairly rare event and so the
+test data had a prevalence of just $0.118$.
 
 \begin{figure}[!htbp]
 \centering
@@ -31,11 +27,19 @@ form the label.
 \label{fig:late_target}
 \end{figure}
 
+Pure vendor history model results were: ROC-AUC $0.787$ and
+PR-AUC $0.255$. Thus the random forest outperformed this by around
+$0.016$ in terms of ROC-AUC. Both models also outperformed the
+prevalence only PR-AUC of $0.118$.
+
+Moving origin analysis resulted in a poorer and more inconsistent ROC-AUC of $0.615 \pm 0.122$. This highlights that performance can fluctuate. Consequently, the one hold-out result is considered to be a generalisation of test performance, but cannot be assumed to represent continual future accuracy.
+
 \begin{table}[htbp]
 \centering
 \caption{Late-delivery test results (chronological hold-out)}
 \label{tab:late}
 \footnotesize
+
 \begin{tabular}{lcccc}
 \toprule
 \textbf{Model} & \textbf{ROC-AUC} & \textbf{PR-AUC} &
@@ -52,23 +56,9 @@ Vendor-history baseline & 0.787 & 0.255 & --- & Baseline \\
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\columnwidth]{figures/fig_late_roc_pr.png}
-\caption{Test-set ROC and precision--recall curves for the selected
-late-delivery random forest.}
+\caption{Test-set ROC and precision--recall curves for the selected late-delivery random forest.}
 \label{fig:late_roc_pr}
 \end{figure}
-
-Pure vendor history model results were: ROC-AUC $0.787$ and
-PR-AUC $0.255$.
-Thus the random forest outperformed this by around $0.016$ in ROC-AUC.
-Both models also outperformed the prevalence-only PR-AUC of $0.118$.
-
-Moving-origin analysis resulted in a poorer and more inconsistent
-ROC-AUC of $0.615 \pm 0.122$.
-This highlights that performance can fluctuate.
-Consequently, the one hold-out result is considered a summary of test
-performance, but cannot be assumed to represent continual future
-accuracy.
-Fig.~\ref{fig:late_by_mode} summarises late rate by shipment mode.
 
 \begin{figure}[!htbp]
 \centering
@@ -77,18 +67,16 @@ Fig.~\ref{fig:late_by_mode} summarises late rate by shipment mode.
 \label{fig:late_by_mode}
 \end{figure}
 
+
 \subsection{Delivery Duration}
+
 The overall lead time can be described by the known planned lead
-time and an unknown additional time, as shown in
-Equation~\eqref{eq:dur}.
+time and an unknown additional time that is shown in equation \eqref{eq:dur}.
 For this data set the great majority of suitable deliveries were made
-on time (approximately $89\%$).
-Fig.~\ref{fig:delay_hist} shows the delay distribution around the
-scheduled date.
-Consequently, the schedule equation $T_i = S_i - P_i$ was the best
-performing model.
-It had a test mean absolute error (MAE) of $0.216$ days, which was
-vastly superior to the median baseline MAE of $81.2$ days.
+on time (approximately 89\%). Consequently, the on time/off time
+equation $T_i = S_i - P_i$ was the best performing model. It had a test
+Mean Absolute Error (MAE) of just 0.216 days, which was vastly
+superior to the median baseline MAE of 81.2 days.
 
 \begin{figure}[!htbp]
 \centering
@@ -97,12 +85,12 @@ vastly superior to the median baseline MAE of $81.2$ days.
 \label{fig:delay_hist}
 \end{figure}
 
-Whilst tree models using schedule information were also good, they were
-not better than the equation on validation data.
-This implies that, generally, once a delivery schedule is known then
-lead time can be reliably estimated.
-However, it remains more challenging to determine whether a delivery
-will be late or on time.
+Whilst tree models using on time/off time information were also good
+performing models, they were not better than the equation on
+validation data. This implies that, generally, once a delivery’s on
+time/off time has been determined then its lead time can be reliably
+predicted. However, it remains a more challenging issue to determine
+whether a delivery will be on or off time.
 
 \subsection{Monthly Forecasting}
 Shipments were grouped by month.
@@ -113,8 +101,6 @@ Late-rate test MAE was $0.066$ against naive MAE $0.088$
 (mean baseline $0.071$).
 Volume test MAE was $8.69\times10^{5}$ against naive MAE
 $1.23\times10^{6}$ (mean baseline $1.15\times10^{6}$).
-Fig.~\ref{fig:lstm_late} and Fig.~\ref{fig:lstm_vol} compare LSTM
-predictions with actual values on the held-out test months.
 The LSTM test window has $22$ months after a lookback of $12$, so these
 figures remain small-sample diagnostics rather than a long-horizon
 forecast study.
@@ -133,12 +119,14 @@ forecast study.
 \label{fig:lstm_vol}
 \end{figure}
 
+
 \subsection{Vendor Segments and Anomaly Flags}
-Using $k$-means clustering with $4$ clusters produced a silhouette score
-of $0.268$ for the $28$ vendors with enough past data.
-Generally, clusters distinguished high-volume vendors from those with
-little data and/or atypical behaviour.
-Fig.~\ref{fig:vendor_seg} shows the saved segment sizes.
+
+Using k-means clustering with 4 clusters produced a Silhouette score of
+0.268 for the 28 vendors with enough past data.
+Generally, clusters were successfully used to distinguish between high
+
+volume vendors and those with little data and/or atypical behaviour.
 
 \begin{figure}[!htbp]
 \centering
@@ -147,28 +135,22 @@ Fig.~\ref{fig:vendor_seg} shows the saved segment sizes.
 \label{fig:vendor_seg}
 \end{figure}
 
-Of the $1550$ test shipments, $89$ (or $5.7\%$) were labelled as having
+Of the 1550 test shipments, 89 (or 5.7\%) were labelled as having
 atypical behaviour by the Isolation Forest algorithm.
-Of these, around $0.090$ were late.
-Again this is purely observational.
+
+Of these, around 0.090 were late. Again this is purely observational.
 Anomaly scores should not be interpreted as the probability of a late
 delivery.
 
 \subsection{Inventory Proxy}
-Following removal of the two-feature deterministic out-of-stock rule,
-the random forest produced a test ROC-AUC score of $0.773$ and PR-AUC of
-$0.695$.
-As stock levels are also unvalidated, this remains experimental and is
-not utilised in practice.
-
+Following removal of the 2 feature deterministic out-of-stock rule,
+the random forest produced a test ROC-AUC score of 0.773 and
+PR-AUC of 0.695. 
+As stock levels are also unvalidated, this remains experimental and
+is not utilised in practice.
 \subsection{SHAP Explanations}
-SHAP summary plots were created and saved for the late-delivery random
-forest model.
-Supplier information, shipping type and country-based features were
-amongst the most globally influential features within the saved model
-run.
-Fig.~\ref{fig:shap} shows the global summary plot.
-This illustrates how the model works, but does not establish causation
+SHAP summary plots were created and saved for the late delivery random
+forest model.Supplier information, shipping type and country based features were amongst the most globally influential features within the saved model run. This illustrates how the model works, but does not establish causation
 for late delivery.
 
 \begin{figure}[!htbp]
@@ -198,7 +180,6 @@ When LangGraph was unavailable, the deterministic fallback followed the
 same order of steps.
 Every value shown in the React interface was served by the FastAPI layer
 from stored model outputs or ledger records.
-
 \subsection{Summary of Findings}
 Key findings are summarised in Table~\ref{tab:summary}.
 SCOPE met its aims on this public file: a leakage-aware late model ahead
