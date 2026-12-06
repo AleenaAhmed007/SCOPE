@@ -2,63 +2,22 @@
 \section{Future Work}\label{sec:future}
 %% =====================================================================
 
-Several extensions follow directly from the limits of the present study.
-First, the late-delivery model should be watched over time.
-Prevalence shifts across train, validation and test, and the rolling-origin
-check was weaker than the single hold-out score.
-A production path would refresh calibration on recent delivered outcomes
-and re-tune the decision threshold as conditions drift.
-
-Second, live operational feeds could replace the static SCMS snapshot.
-Shipment tracking, port congestion, weather and news signals would let
-the system react closer to the moment of disruption instead of only after
-historical rows are written.
-
-Third, inventory work needs verified stock data.
-The proxy experiment in Section~\ref{sec:results} used appended fields
-that we could not trust, so it stayed exploratory.
-With reliable stock-on-hand and consumption series, stockout risk could
-be scored with the same leakage rules used for late delivery.
-
-Fourth, the document side should move beyond the small synthetic corpus.
-Official contracts and SLAs, plus a larger retrieval test set with human
-relevance labels, are required before MRR or citation scores can be read
-as quality measures.
-Multilingual documents (including Urdu and Arabic clauses) are a natural
-next step for regional programmes.
-
-Fifth, the agent layer can grow without changing the evidence rule.
-Human-in-the-loop review, model monitoring, and optional optimisation
-actions (alternate vendor, reorder point) can sit after the checker so
-that every suggested action still carries a stored source.
-Graph-based supplier networks may also help estimate how one late node
-spreads risk across tiers.
+Future work includes refreshing late-model calibration as prevalence drifts,
+adding live shipment and logistics feeds, and repeating inventory modelling
+only with verified stock data.
+The RAG corpus should grow to real contracts with a larger labelled test set,
+and the agent layer can add human review and optional mitigation actions
+while keeping the evidence and claim-check rule unchanged.
 
 %% =====================================================================
 \section{Conclusion}\label{sec:conclusion}
 %% =====================================================================
 
-This paper presented SCOPE, an evidence-grounded pipeline for supply-chain
-disruption investigation on public SCMS shipment data.
-The system joins leakage-aware machine learning, hybrid document
-retrieval, an evidence ledger and a claim checker under a LangGraph
-workflow, and serves the result through FastAPI and a React interface.
-
-On the chronological test split, a random forest late-delivery model
-reached ROC-AUC $0.803$ and PR-AUC $0.296$, ahead of a vendor-history
-baseline.
-Delivery duration was best explained by the known schedule formula.
-Monthly LSTM forecasts beat naive lag-1 baselines for late rate and
-volume.
-Vendor segments and anomaly flags provided descriptive investigation
-signals.
-A controlled checker evaluation blocked corrupted numeric and citation
-claims without rejecting clean extractive claims from the same corpus.
-
-The main contribution is not a single accuracy number.
-It is the end-to-end rule that predictions, observations and policy
-passages are stored as evidence, and that unsupported claims are stopped
-before the report is shown.
-Within the limits of unverified inventory fields, a small retrieval test
-set and temporal drift, SCOPE shows that predictive supply-chain analysis
-and verifiable reporting can be built together in one open system.
+SCOPE combines leakage-aware ML on SCMS data, hybrid RAG, an evidence ledger
+and a claim checker in one investigation pipeline.
+On the chronological test split, random forest late delivery beat a
+vendor-history baseline (ROC-AUC $0.803$, PR-AUC $0.296$), the schedule
+formula estimated duration, LSTM monthly forecasts beat naive baselines,
+and the checker blocked controlled unsupported claims.
+The main outcome is verifiable reporting: every claim must match stored
+evidence before it reaches the user.
