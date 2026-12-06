@@ -1,0 +1,14 @@
+{
+  "model": "anomaly_retrospective",
+  "artifact": "anomaly_retrospective",
+  "evaluated_at": "2026-11-14T13:46:48.399653+00:00",
+  "test": {
+    "label": "unusual_shipment_profile",
+    "n_test": 1550,
+    "n_unusual": 85,
+    "anomaly_rate": 0.054838709677419356,
+    "mean_anomaly_score": -0.0886686846597911,
+    "note": "Unsupervised unusual-profile flags, not delay predictions. There are no ground-truth anomaly labels.",
+    "source_scores": "T:\\SCOPE\\SCOPE\\data\\processed\\anomaly_scores_retrospective.parquet"
+  }
+}

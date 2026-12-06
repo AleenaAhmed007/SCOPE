@@ -1,0 +1,122 @@
+{
+  "target": "delivery_duration_days",
+  "definition": "Delivered_To_Client_Date - PO_Sent_To_Vendor_Date (plausible only)",
+  "note": "PO-to-client delivery duration \u2014 not generic supplier procurement lead time",
+  "features": [
+    "Country",
+    "Managed_By",
+    "Fulfill_Via",
+    "Vendor_INCO_Term",
+    "Shipment_Mode",
+    "Product_Group",
+    "Sub_Classification",
+    "Vendor",
+    "Dosage_Form",
+    "First_Line_Designation",
+    "Line_Item_Quantity",
+    "Line_Item_Value",
+    "Pack_Price",
+    "Unit_Price",
+    "Unit_Of_Measure_Per_Pack",
+    "Weight_Kilograms_Numeric",
+    "Freight_Cost_USD_Numeric",
+    "Line_Item_Insurance_USD",
+    "Scheduled_Month",
+    "Scheduled_Quarter",
+    "Scheduled_DOW",
+    "Weight_NonNumeric_Flag",
+    "Freight_NonNumeric_Flag",
+    "vendor_hist_late_rate",
+    "vendor_hist_median_delay"
+  ],
+  "n_train": 2485,
+  "n_val": 758,
+  "n_test": 884,
+  "target_diagnostics": {
+    "zero_day_rows_before_cap": 236,
+    "median_by_split": {
+      "train": 105.0,
+      "val": 108.5,
+      "test": 128.0
+    },
+    "extreme_value_cap_from_train_p99": 411.9000000000001
+  },
+  "models": {
+    "dummy_median": {
+      "val": {
+        "mae": 86.74802110817942,
+        "rmse": 113.0837653897453,
+        "r2": -0.059996766637777865,
+        "median_ae": 70.5,
+        "mean_actual": 131.9036939313984,
+        "mean_pred": 105.0
+      },
+      "test": {
+        "mae": 81.18778280542986,
+        "rmse": 106.50209778487552,
+        "r2": -0.11067902540114005,
+        "median_ae": 64.0,
+        "mean_actual": 138.61990950226243,
+        "mean_pred": 105.0
+      }
+    },
+    "gradient_boosting": {
+      "val": {
+        "mae": 88.25998410235977,
+        "rmse": 118.24405856100098,
+        "r2": -0.15894459501047664,
+        "median_ae": 68.74245328216739,
+        "mean_actual": 131.9036939313984,
+        "mean_pred": 100.9071883264506
+      },
+      "test": {
+        "mae": 81.04166235868934,
+        "rmse": 108.17763627466398,
+        "r2": -0.14590132472416673,
+        "median_ae": 60.65577964402459,
+        "mean_actual": 138.61990950226243,
+        "mean_pred": 102.84783103142037
+      }
+    },
+    "xgboost": {
+      "val": {
+        "mae": 87.0263881280743,
+        "rmse": 119.70461658263312,
+        "r2": -0.1877521317241453,
+        "median_ae": 65.12517547607422,
+        "mean_actual": 131.9036939313984,
+        "mean_pred": 92.48487091064453
+      },
+      "test": {
+        "mae": 80.8006424235003,
+        "rmse": 109.25406481614782,
+        "r2": -0.1688195146550906,
+        "median_ae": 62.50624084472656,
+        "mean_actual": 138.61990950226243,
+        "mean_pred": 98.3227310180664
+      }
+    },
+    "random_forest": {
+      "val": {
+        "mae": 86.41065162229009,
+        "rmse": 114.7926710762031,
+        "r2": -0.09227587523277947,
+        "median_ae": 70.78676089251616,
+        "mean_actual": 131.9036939313984,
+        "mean_pred": 113.36432249062555
+      },
+      "test": {
+        "mae": 81.22336275142703,
+        "rmse": 107.16009807063604,
+        "r2": -0.12444560390728854,
+        "median_ae": 61.533004429897005,
+        "mean_actual": 138.61990950226243,
+        "mean_pred": 116.32092286171628
+      }
+    }
+  },
+  "selected_model_beats_median_baseline_on_validation": true,
+  "prediction_basis": "ml_model",
+  "artifact_dir": "T:\\SCOPE\\SCOPE\\reports\\models\\delivery_duration_regressor",
+  "best_model": "random_forest"
+}

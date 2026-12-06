@@ -1,0 +1,14 @@
+{
+  "model": "duration",
+  "artifact": "delivery_duration_regressor",
+  "evaluated_at": "2026-11-14T13:46:43.536522+00:00",
+  "test": {
+    "n_test": 884,
+    "mae": 81.22336275142703,
+    "rmse": 107.16009807063604,
+    "r2": -0.12444560390728854,
+    "median_ae": 61.533004429897005,
+    "mean_actual": 138.61990950226243,
+    "mean_pred": 116.32092286171628
+  }
+}

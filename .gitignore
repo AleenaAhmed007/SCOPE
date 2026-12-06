@@ -66,10 +66,8 @@ pnpm-debug.log*
 # ---------------------------------------------------------------
 # Generated reports / model artifacts (rebuilt by run_all_phases.py)
 # ---------------------------------------------------------------
-reports/figures/*
-!reports/figures/.gitkeep
-reports/metrics/*
-!reports/metrics/.gitkeep
+
+
 reports/models/*
 !reports/models/.gitkeep
 reports/investigations/*.json

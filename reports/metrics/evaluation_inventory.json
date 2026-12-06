@@ -1,0 +1,55 @@
+{
+  "model": "inventory",
+  "artifact": "inventory_stockout_classifier",
+  "evaluated_at": "2026-11-14T13:46:45.186256+00:00",
+  "test": {
+    "n_test": 1550,
+    "threshold": 0.41153734871013453,
+    "accuracy": 0.7038709677419355,
+    "precision": 0.5876712328767123,
+    "recall": 0.7308347529812607,
+    "f1": 0.6514806378132119,
+    "roc_auc": 0.7816059623443916,
+    "pr_auc": 0.7050876153767016,
+    "confusion_matrix": [
+      [
+        662,
+        301
+      ],
+      [
+        158,
+        429
+      ]
+    ],
+    "classification_report": {
+      "0": {
+        "precision": 0.8073170731707318,
+        "recall": 0.6874350986500519,
+        "f1-score": 0.7425687044307347,
+        "support": 963.0
+      },
+      "1": {
+        "precision": 0.5876712328767123,
+        "recall": 0.7308347529812607,
+        "f1-score": 0.6514806378132119,
+        "support": 587.0
+      },
+      "accuracy": 0.7038709677419355,
+      "macro avg": {
+        "precision": 0.697494153023722,
+        "recall": 0.7091349258156563,
+        "f1-score": 0.6970246711219733,
+        "support": 1550.0
+      },
+      "weighted avg": {
+        "precision": 0.7241350678464806,
+        "recall": 0.7038709677419355,
+        "f1-score": 0.70807277210526,
+        "support": 1550.0
+      }
+    },
+    "target_rule": "Inventory_Opening_Stock - Line_Item_Quantity < 0",
+    "target_rule_agreement": 1.0,
+    "interpretation": "Experimental ML proxy excludes both deterministic rule operands. The rule agreement is a data consistency check; inventory provenance is unverified."
+  }
+}

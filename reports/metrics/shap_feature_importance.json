@@ -1,0 +1,122 @@
+[
+  {
+    "feature": "num__vendor_hist_late_rate",
+    "mean_abs_shap": 0.07548467650034447
+  },
+  {
+    "feature": "num__Line_Item_Quantity",
+    "mean_abs_shap": 0.021148156041521014
+  },
+  {
+    "feature": "num__Pack_Price",
+    "mean_abs_shap": 0.020869863372526304
+  },
+  {
+    "feature": "num__Line_Item_Insurance_USD",
+    "mean_abs_shap": 0.018989403828822173
+  },
+  {
+    "feature": "cat__Fulfill_Via_Direct Drop",
+    "mean_abs_shap": 0.01680433336242468
+  },
+  {
+    "feature": "cat__Vendor_INCO_Term_EXW",
+    "mean_abs_shap": 0.016392738227185243
+  },
+  {
+    "feature": "num__Unit_Price",
+    "mean_abs_shap": 0.016386986971270355
+  },
+  {
+    "feature": "cat__Vendor_INCO_Term_N/A - From RDC",
+    "mean_abs_shap": 0.015062580126429748
+  },
+  {
+    "feature": "cat__Fulfill_Via_From RDC",
+    "mean_abs_shap": 0.014430358710956126
+  },
+  {
+    "feature": "cat__Vendor_SCMS from RDC",
+    "mean_abs_shap": 0.014072473777519467
+  },
+  {
+    "feature": "cat__Country_South Africa",
+    "mean_abs_shap": 0.01310226766264582
+  },
+  {
+    "feature": "num__Line_Item_Value",
+    "mean_abs_shap": 0.012107694945421538
+  },
+  {
+    "feature": "cat__Vendor_INCO_Term_DDP",
+    "mean_abs_shap": 0.011751486550176549
+  },
+  {
+    "feature": "num__Weight_Kilograms_Numeric",
+    "mean_abs_shap": 0.00805113302672087
+  },
+  {
+    "feature": "num__Freight_Cost_USD_Numeric",
+    "mean_abs_shap": 0.007485640544540148
+  },
+  {
+    "feature": "cat__Country_Vietnam",
+    "mean_abs_shap": 0.007477241209517788
+  },
+  {
+    "feature": "cat__Country_Rwanda",
+    "mean_abs_shap": 0.006264759426567298
+  },
+  {
+    "feature": "num__Scheduled_DOW",
+    "mean_abs_shap": 0.005676071216572224
+  },
+  {
+    "feature": "cat__First_Line_Designation_Yes",
+    "mean_abs_shap": 0.005492391248781773
+  },
+  {
+    "feature": "num__Unit_Of_Measure_Per_Pack",
+    "mean_abs_shap": 0.0054779256139977864
+  },
+  {
+    "feature": "num__Scheduled_Month",
+    "mean_abs_shap": 0.005443473455212452
+  },
+  {
+    "feature": "cat__First_Line_Designation_No",
+    "mean_abs_shap": 0.004590838621680554
+  },
+  {
+    "feature": "cat__Shipment_Mode_Air",
+    "mean_abs_shap": 0.004508951039297205
+  },
+  {
+    "feature": "cat__Product_Group_ARV",
+    "mean_abs_shap": 0.003967706802193092
+  },
+  {
+    "feature": "cat__Vendor_Aurobindo Pharma Limited",
+    "mean_abs_shap": 0.003808798604817629
+  },
+  {
+    "feature": "cat__Product_Group_HRDT",
+    "mean_abs_shap": 0.0035826146258745267
+  },
+  {
+    "feature": "cat__Sub_Classification_Pediatric",
+    "mean_abs_shap": 0.0035379283354675067
+  },
+  {
+    "feature": "cat__Country_Nigeria",
+    "mean_abs_shap": 0.0033113196607741863
+  },
+  {
+    "feature": "cat__Shipment_Mode_Truck",
+    "mean_abs_shap": 0.0032260143710054466
+  },
+  {
+    "feature": "cat__Vendor_Orgenics, Ltd",
+    "mean_abs_shap": 0.0031750734538035594
+  }
+]

@@ -1,0 +1,20 @@
+{
+  "late_rate_monthly": {
+    "series": "late_rate_monthly",
+    "n_periods": 112,
+    "min_period": "2006-05-31 00:00:00",
+    "max_period": "2015-08-31 00:00:00",
+    "approx_gap_flags": 0,
+    "mean": 0.10708156584124719,
+    "std": 0.11416020696744944
+  },
+  "volume_monthly": {
+    "series": "volume_quantity_monthly",
+    "n_periods": 112,
+    "min_period": "2006-05-31 00:00:00",
+    "max_period": "2015-08-31 00:00:00",
+    "approx_gap_flags": 0,
+    "mean": 1686540.3392857143,
+    "std": 1178985.8975757193
+  }
+}
