@@ -1,28 +1,28 @@
-%% =====================================================================
+% =====================================================================
 \section{Results}\label{sec:results}
-%% =====================================================================
-% Put PNG files from docs/paper/figures/ next to your main .tex, or add:
+% =====================================================================
+% Requires: \usepackage{graphicx} \usepackage{booktabs}
 % \graphicspath{{figures/}{docs/paper/figures/}}
 
-Unless specified otherwise, all supervised scores relate to the test time
-series partition.
-Validation MAE informed model selection.
-Test months were then assessed for the chosen model.
-Unsupervised analysis does not involve labelled data, so only
-descriptive statistics are presented.
-Scores from the RAG and claim checker are not considered high quality.
+All supervised model results from sequential test splits.
+Forecast models were chosen on the basis of their validation MAE.
+Only these were then assessed using the test months.
+As there is no labelled information used within unsupervised methods,
+only exploratory analysis is provided.
+Neither RAG nor claim checker outputs are considered to be of production
+standard.
 
 \subsection{Late-Delivery Classification}
-Table~\ref{tab:late} presents test results for the three classifiers.
-Random forest was selected and deployed.
-It achieved ROC-AUC $0.803$, PR-AUC $0.296$ and F1 $0.425$
-(threshold $0.191$).
-Although recall was good ($0.858$), precision was still low ($0.283$).
-This is typical when delayed deliveries are infrequent
-(test prevalence $0.118$).
-Fig.~\ref{fig:late_target} shows the class balance used to form the
-label, and Fig.~\ref{fig:late_roc_pr} shows the test ROC and precision--recall
-curves for the selected model.
+Classifier results are shown in Table~\ref{tab:late}.
+Based on validation results, random forest was chosen and deployed.
+It obtained a ROC-AUC of $0.803$, PR-AUC of $0.296$ and F1 of $0.425$
+using a threshold of $0.191$ on the test data.
+Recall was good ($0.858$).
+Precision was poor ($0.283$).
+This is due to delayed deliveries being a fairly rare event, so the test
+data had a prevalence of just $0.118$.
+Fig.~\ref{fig:late_target} shows the late versus on-time balance used to
+form the label.
 
 \begin{figure}[!htbp]
 \centering
@@ -31,19 +31,20 @@ curves for the selected model.
 \label{fig:late_target}
 \end{figure}
 
-\begin{table}[!htbp]
+\begin{table}[htbp]
 \centering
 \caption{Late-delivery test results (chronological hold-out)}
 \label{tab:late}
 \footnotesize
 \begin{tabular}{lcccc}
 \toprule
-\textbf{Model} & \textbf{ROC-AUC} & \textbf{PR-AUC} & \textbf{F1} & \textbf{Note} \\
+\textbf{Model} & \textbf{ROC-AUC} & \textbf{PR-AUC} &
+\textbf{F1} & \textbf{Note} \\
 \midrule
-Logistic regression       & 0.697 & 0.199 & 0.278 & Candidate \\
-XGBoost                   & 0.774 & 0.268 & 0.371 & Candidate \\
-Random forest             & 0.803 & 0.296 & 0.425 & Selected \\
-Vendor-history baseline   & 0.787 & 0.255 & ---   & Baseline \\
+Logistic Regression & 0.697 & 0.199 & 0.278 & Candidate \\
+XGBoost & 0.774 & 0.268 & 0.371 & Candidate \\
+Random Forest & 0.803 & 0.296 & 0.425 & Selected \\
+Vendor-history baseline & 0.787 & 0.255 & --- & Baseline \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -56,18 +57,18 @@ late-delivery random forest.}
 \label{fig:late_roc_pr}
 \end{figure}
 
-Comparison baseline scores (based solely on vendor history) were ROC-AUC
-$0.787$ and PR-AUC $0.255$.
-Thus, although the random forest outperforms an effective simple rule,
-the improvement is slight (around $0.016$ in ROC-AUC).
-Both methods also outperform a basic prevalence-based PR-AUC ($0.118$).
-However, a rolling-origin assessment produced a lower and more erratic
-ROC-AUC ($0.615 \pm 0.122$), showing that performance can change over
-time.
-We therefore treat the static hold-out score as a summary statistic
-rather than as a definitive claim of ongoing accuracy.
-Fig.~\ref{fig:late_by_mode} summarises late rate by shipment mode for
-groups with enough volume.
+Pure vendor history model results were: ROC-AUC $0.787$ and
+PR-AUC $0.255$.
+Thus the random forest outperformed this by around $0.016$ in ROC-AUC.
+Both models also outperformed the prevalence-only PR-AUC of $0.118$.
+
+Moving-origin analysis resulted in a poorer and more inconsistent
+ROC-AUC of $0.615 \pm 0.122$.
+This highlights that performance can fluctuate.
+Consequently, the one hold-out result is considered a summary of test
+performance, but cannot be assumed to represent continual future
+accuracy.
+Fig.~\ref{fig:late_by_mode} summarises late rate by shipment mode.
 
 \begin{figure}[!htbp]
 \centering
@@ -77,20 +78,17 @@ groups with enough volume.
 \end{figure}
 
 \subsection{Delivery Duration}
-Total time is expressed in Equation~\eqref{eq:dur} as planned lead
-time plus an unknown lag.
-On this file, most suitable deliveries are made exactly on schedule
-($\sim 89\%$).
+The overall lead time can be described by the known planned lead
+time and an unknown additional time, as shown in
+Equation~\eqref{eq:dur}.
+For this data set the great majority of suitable deliveries were made
+on time (approximately $89\%$).
 Fig.~\ref{fig:delay_hist} shows the delay distribution around the
 scheduled date.
-Hence, the schedule calculation $T_i = S_i - P_i$ was the best
-prediction method.
-It achieved test MAE of $0.216$ days, compared with a median baseline
-MAE of $81.2$ days.
-Tree-based regressors that also used the schedule performed well but
-did not beat the formula on validation, so they were not chosen.
-Once the schedule is known, duration is largely settled; the harder
-task remains the late versus on-time decision.
+Consequently, the schedule equation $T_i = S_i - P_i$ was the best
+performing model.
+It had a test mean absolute error (MAE) of $0.216$ days, which was
+vastly superior to the median baseline MAE of $81.2$ days.
 
 \begin{figure}[!htbp]
 \centering
@@ -98,6 +96,13 @@ task remains the late versus on-time decision.
 \caption{Distribution of delivery delay (actual minus scheduled date).}
 \label{fig:delay_hist}
 \end{figure}
+
+Whilst tree models using schedule information were also good, they were
+not better than the equation on validation data.
+This implies that, generally, once a delivery schedule is known then
+lead time can be reliably estimated.
+However, it remains more challenging to determine whether a delivery
+will be late or on time.
 
 \subsection{Monthly Forecasting}
 Shipments were grouped by month.
@@ -109,7 +114,7 @@ Late-rate test MAE was $0.066$ against naive MAE $0.088$
 Volume test MAE was $8.69\times10^{5}$ against naive MAE
 $1.23\times10^{6}$ (mean baseline $1.15\times10^{6}$).
 Fig.~\ref{fig:lstm_late} and Fig.~\ref{fig:lstm_vol} compare LSTM
-predictions with actuals on the held-out test months.
+predictions with actual values on the held-out test months.
 The LSTM test window has $22$ months after a lookback of $12$, so these
 figures remain small-sample diagnostics rather than a long-horizon
 forecast study.
@@ -129,16 +134,11 @@ forecast study.
 \end{figure}
 
 \subsection{Vendor Segments and Anomaly Flags}
-K-means ($k{=}4$) produced a silhouette score of $0.268$ for the
-$28$ vendors with sufficient history.
-The clusters mostly separated high-volume vendors from thin-history and
-unusual profiles.
-Fig.~\ref{fig:vendor_seg} shows segment sizes including review buckets.
-Isolation Forest flagged $89$ of $1{,}550$ test shipments
-($5.7\%$).
-Among those flags the late rate was about $0.090$.
-This is descriptive only; we do not treat anomaly scores as delay
-probabilities.
+Using $k$-means clustering with $4$ clusters produced a silhouette score
+of $0.268$ for the $28$ vendors with enough past data.
+Generally, clusters distinguished high-volume vendors from those with
+little data and/or atypical behaviour.
+Fig.~\ref{fig:vendor_seg} shows the saved segment sizes.
 
 \begin{figure}[!htbp]
 \centering
@@ -147,22 +147,29 @@ probabilities.
 \label{fig:vendor_seg}
 \end{figure}
 
-\subsection{Inventory Proxy (Experimental)}
-With the two variables that define the deterministic stockout rule
-removed, a random forest proxy reached test ROC-AUC $0.773$ and
-PR-AUC $0.695$.
-Agreement with the constructed label on test rows was $1.0$, but that
-only checks consistency with a fabricated target.
-Because inventory fields are unverified, this remains experimental and
-is not used in practice.
+Of the $1550$ test shipments, $89$ (or $5.7\%$) were labelled as having
+atypical behaviour by the Isolation Forest algorithm.
+Of these, around $0.090$ were late.
+Again this is purely observational.
+Anomaly scores should not be interpreted as the probability of a late
+delivery.
+
+\subsection{Inventory Proxy}
+Following removal of the two-feature deterministic out-of-stock rule,
+the random forest produced a test ROC-AUC score of $0.773$ and PR-AUC of
+$0.695$.
+As stock levels are also unvalidated, this remains experimental and is
+not utilised in practice.
 
 \subsection{SHAP Explanations}
-SHAP summaries for the selected late-delivery forest were saved with the
-model version.
-Vendor history, shipment mode and country-related fields were among the
-stronger global contributors in the saved run.
+SHAP summary plots were created and saved for the late-delivery random
+forest model.
+Supplier information, shipping type and country-based features were
+amongst the most globally influential features within the saved model
+run.
 Fig.~\ref{fig:shap} shows the global summary plot.
-These describe model behaviour, not proven causes of delay.
+This illustrates how the model works, but does not establish causation
+for late delivery.
 
 \begin{figure}[!htbp]
 \centering
@@ -172,58 +179,70 @@ These describe model behaviour, not proven causes of delay.
 \end{figure}
 
 \subsection{Retrieval and Claim Checking}
-A hybrid retriever achieved MRR $1.0$ and Recall@$3$ $1.0$ on
-$20$ hand-written queries.
-This is a wiring check, not a production relevance score.
-The claim checker was assessed on $125$ extractive claims from the
-current corpus plus $408$ controlled corruptions ($533$ cases).
-It detected every corrupted claim (detection rate $1.0$) and rejected
-none of the clean extractive claims (false-positive rate $0.0$).
-The protocol checks numbers and citations, not open-ended meaning.
+On $20$ hand-written synthetic queries the hybrid retriever returned
+MRR $1.0$ and Recall@$3$ $1.0$.
+This is a wiring sanity test on a small labelled set, not a measure of
+production relevance.
+The claim checker was tested on $125$ extractive claims from the current
+corpus plus $408$ controlled corruptions ($533$ cases in total).
+It caught every corrupted claim (detection rate $1.0$) and rejected none
+of the clean extractive claims (false-positive rate $0.0$) under that
+protocol.
 
 \subsection{End-to-End Behaviour}
-While LangGraph was available it called the saved late, duration and
-anomaly services, retrieved cited passages, wrote ledger entries and
-passed claims through the checker before the report writer finished.
-If LangGraph failed, the deterministic fallback ran the same steps.
-Every value shown in the React interface came from FastAPI, using stored
-model outputs or ledger records.
+The LangGraph path ran investigations that called the saved late,
+duration and anomaly services, retrieved cited passages, wrote ledger
+entries, and passed claims through the checker before the report writer
+finished.
+When LangGraph was unavailable, the deterministic fallback followed the
+same order of steps.
+Every value shown in the React interface was served by the FastAPI layer
+from stored model outputs or ledger records.
 
 \subsection{Summary of Findings}
 Key findings are summarised in Table~\ref{tab:summary}.
-Overall, SCOPE met its aims on this public file: a leakage-aware late
-model ahead of a vendor-history baseline, schedule-based duration,
-monthly LSTM forecasts that beat naive references, descriptive
-vendor and anomaly views, and a checker that blocked controlled false
-claims.
-As noted in Section~\ref{sec:method}, limits remain for inventory, RAG
-relevance and temporal drift.
+SCOPE met its aims on this public file: a leakage-aware late model ahead
+of a vendor-history baseline, schedule-based lead-time estimation, and
+monthly LSTM forecasts that beat naive lag-1 baselines for late rate and
+volume.
+It also provides descriptive vendor and anomaly views, and a checker that
+blocks controlled false claims.
+The limits in Section~\ref{sec:method} still apply, especially for
+inventory, RAG relevance and temporal drift.
 
-\begin{table*}[!htbp]
+\begin{table}[!htbp]
 \centering
 \caption{Selected results at a glance}
 \label{tab:summary}
 \footnotesize
-\begin{tabular}{llp{5.8cm}}
-\toprule
-\textbf{Task} & \textbf{Selected} & \textbf{Main test finding} \\
-\midrule
-Late delivery & Random forest &
-  ROC-AUC $0.803$; PR-AUC $0.296$; F1 $0.425$ \\
-Duration & Schedule formula &
-  MAE $0.216$ days (median baseline $81.2$) \\
-Monthly late rate & LSTM &
-  MAE $0.066$ (beats naive) \\
+\begin{tabular}{|p{2.4cm}|p{2.6cm}|p{3.0cm}|}
+\hline
+\textbf{Task} & \textbf{Selected} & \textbf{Main test result} \\
+\hline
+Late & Random forest &
+ROC-AUC $0.803$; PR-AUC $0.296$; F1 $0.425$ \\
+\hline
+Lead time & Schedule equation &
+MAE $0.216$ days (median baseline $81.2$) \\
+\hline
+Monthly late & LSTM &
+MAE $0.066$ (beats naive) \\
+\hline
 Monthly volume & LSTM &
-  MAE $8.69\times10^{5}$ (beats naive) \\
-Vendor segments & K-means ($k{=}4$) &
-  Silhouette $0.268$ \\
-Anomaly flags & Isolation Forest &
-  $89/1550$ test flags ($5.7\%$) \\
+MAE $8.69\times10^{5}$ (beats naive) \\
+\hline
+Vendor clusters & K-means ($k{=}4$) &
+silhouette $0.268$ \\
+\hline
+Anomalies & Isolation Forest &
+$89/1550$ test anomalies ($5.7\%$) \\
+\hline
 RAG (sanity) & Hybrid retriever &
-  MRR $1.0$ on $20$ queries \\
-Claim checker & \texttt{verify\_claims} &
-  Detection $1.0$; FP rate $0.0$ (controlled) \\
-\bottomrule
+MRR $1.0$ for $20$ queries \\
+\hline
+Claim verification & \texttt{verify\_claims} &
+detection $1.0$; FP rate $0.0$
+(controlled data) \\
+\hline
 \end{tabular}
-\end{table*}
+\end{table}
