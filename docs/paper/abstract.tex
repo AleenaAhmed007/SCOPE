@@ -1,0 +1,20 @@
+%% =====================================================================
+\begin{abstract}
+Supply-chain disruption risk shows up in shipment records and in contract
+text, yet these sources are usually handled apart, and language-model
+reports can invent figures that no analyst can check.
+This paper presents SCOPE (Supply Chain Operations and Predictive Evidence
+System), an open pipeline that joins leakage-aware machine learning on
+public SCMS delivery data with hybrid retrieval over policy documents,
+stores every finding in an evidence ledger, and blocks unsupported claims
+before a report is shown.
+On a chronological test split, a random forest late-delivery model reached
+ROC-AUC $0.803$ and PR-AUC $0.296$, ahead of a vendor-history baseline.
+Delivery duration was best described by the known schedule formula;
+monthly Extra Trees forecasts beat naive and mean references; and a
+controlled checker evaluation caught corrupted numeric and citation claims
+without rejecting clean extractive claims from the same corpus.
+The main result is a working end-to-end rule: predictions, observations and
+cited passages are stored as evidence, and unverified text does not reach
+the user.
+\end{abstract}
