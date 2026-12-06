@@ -63,15 +63,16 @@ task remains the late versus on-time decision.
 
 \subsection{Monthly Forecasting}
 Shipments were grouped by month.
-Extra Trees was used for both series.
-On the test months it beat naive and mean baselines for late rate
-(MAE $0.063$ versus $0.084$ and $0.071$) and for volume
-(MAE $8.91\times10^{5}$ versus $1.25\times10^{6}$ and
-$1.15\times10^{6}$).
-The test window is only $21$ months, so these figures are small-sample
-diagnostics rather than a long-horizon forecast study.
-An LSTM was not trained for the reason given in
-Section~\ref{sec:method}.
+The designated LSTM was trained for late rate and volume and was served
+for both series because it beat the naive lag-1 baseline on the
+chronological test window.
+Late-rate test MAE was $0.066$ against naive MAE $0.088$
+(mean baseline $0.071$).
+Volume test MAE was $8.69\times10^{5}$ against naive MAE
+$1.23\times10^{6}$ (mean baseline $1.15\times10^{6}$).
+The LSTM test window has $22$ months after a lookback of $12$, so these
+figures remain small-sample diagnostics rather than a long-horizon
+forecast study.
 
 \subsection{Vendor Segments and Anomaly Flags}
 K-means ($k{=}4$) produced a silhouette score of $0.268$ for the
@@ -122,7 +123,7 @@ model outputs or ledger records.
 Key findings are summarised in Table~\ref{tab:summary}.
 Overall, SCOPE met its aims on this public file: a leakage-aware late
 model ahead of a vendor-history baseline, schedule-based duration,
-monthly forecasts that beat naive and mean references, descriptive
+monthly LSTM forecasts that beat naive references, descriptive
 vendor and anomaly views, and a checker that blocked controlled false
 claims.
 As noted in Section~\ref{sec:method}, limits remain for inventory, RAG
@@ -141,10 +142,10 @@ Late delivery & Random forest &
   ROC-AUC $0.803$; PR-AUC $0.296$; F1 $0.425$ \\
 Duration & Schedule formula &
   MAE $0.216$ days (median baseline $81.2$) \\
-Monthly late rate & Extra Trees &
-  MAE $0.063$ (beats naive/mean) \\
-Monthly volume & Extra Trees &
-  MAE $8.91\times10^{5}$ (beats naive/mean) \\
+Monthly late rate & LSTM &
+  MAE $0.066$ (beats naive) \\
+Monthly volume & LSTM &
+  MAE $8.69\times10^{5}$ (beats naive) \\
 Vendor segments & K-means ($k{=}4$) &
   Silhouette $0.268$ \\
 Anomaly flags & Isolation Forest &

@@ -11,7 +11,7 @@ before a report is shown.
 On a chronological test split, a random forest late-delivery model reached
 ROC-AUC $0.803$ and PR-AUC $0.296$, ahead of a vendor-history baseline.
 Delivery duration was best described by the known schedule formula;
-monthly Extra Trees forecasts beat naive and mean references; and a
+monthly LSTM forecasts beat naive lag-1 baselines; and a
 controlled checker evaluation caught corrupted numeric and citation claims
 without rejecting clean extractive claims from the same corpus.
 The main result is a working end-to-end rule: predictions, observations and

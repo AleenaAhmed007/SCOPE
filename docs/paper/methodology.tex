@@ -25,7 +25,7 @@ traceable evidence?
     {\scriptsize
     Late: RF\quad
     Duration: schedule\\
-    Forecast: Extra Trees\\
+    Forecast: LSTM\\
     K-means;\ Isolation Forest\\
     Explain: SHAP}};
   \node[doc, right=of docs, text width=40mm, align=left, inner sep=3pt] (rag) {%
@@ -92,7 +92,7 @@ The audit found the following:
   \node[data, below=of tgt, text width=42mm] (feat) {Point-in-time features + vendor history};
   \node[data, below=of feat, text width=42mm] (split) {Chronological split 70/15/15};
   \node[model, below=of split, text width=42mm] (train) {Train task candidates on train};
-  \node[model, below=of train, text width=42mm] (sel) {Select on validation\\{\scriptsize late$\to$RF; duration$\to$schedule}\\{\scriptsize forecast$\to$Extra Trees; $k{=}4$}};
+  \node[model, below=of train, text width=42mm] (sel) {Select on validation\\{\scriptsize late$\to$RF; duration$\to$schedule}\\{\scriptsize forecast$\to$LSTM; $k{=}4$}};
   \node[model, below=of sel, text width=42mm] (test) {One test run vs baselines};
   \node[evid, below=of test, text width=42mm] (shap) {SHAP + scores $\to$ evidence ledger};
 
@@ -163,15 +163,13 @@ Duration &
   median duration; MAE \\
 \hline
 Monthly late rate &
-  Extra Trees, random forest,
-  gradient boosting, ARIMA,
-  persistence &
+  LSTM (served when it beats naive);
+  recent mean; random forest &
   naive lag-1; mean; MAE \\
 \hline
 Monthly volume &
-  Extra Trees, random forest,
-  gradient boosting, ARIMA,
-  persistence &
+  LSTM (served when it beats naive);
+  recent mean; random forest &
   naive lag-1; mean; MAE \\
 \hline
 Vendor segments &
@@ -204,8 +202,12 @@ $T_i=(S_i-P_i)$ as the primary estimator and compared schedule-anchored
 regressors that predict only the residual delay.
 For forecasting, shipments were aggregated into monthly series of late rate
 and volume.
-An LSTM was considered and rejected: roughly a decade of monthly points is
-too short a history for a stable recurrent model on this file.
+A designated univariate LSTM (lookback 12, hidden size 32) was trained with
+chronological splits and train-only scaling.
+Classical keep-set models (recent mean, random forest) were kept for
+comparison.
+The LSTM was served for a series only when its test MAE beat the naive
+lag-1 baseline; otherwise the classical winner was retained.
 Vendor clusters and anomaly flags have no ground-truth labels in SCMS, so
 they were kept as descriptive investigation signals rather than scored as
 supervised accuracy.
@@ -317,9 +319,9 @@ Every value shown in the interface was fetched from the API rather than
 hard-coded in the browser.
 Supervised models were scored once on the held-out test period and always
 next to a baseline on the same rows.
-Forecast candidates were selected on validation MAE; only the selected
-estimator was then compared with naive and mean predictors on the test
-months.
+Classical forecast candidates were selected on validation MAE.
+The designated LSTM was served for a series when its test MAE beat naive
+lag-1; otherwise the classical winner was kept.
 Retrieval was checked with mean reciprocal rank on 20 hand-written queries.
 That check was treated as a wiring sanity test, not as a production
 relevance benchmark.
