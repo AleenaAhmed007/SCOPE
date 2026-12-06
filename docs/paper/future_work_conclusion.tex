@@ -1,0 +1,23 @@
+%% =====================================================================
+\section{Future Work}\label{sec:future}
+%% =====================================================================
+
+Future work includes refreshing late-model calibration as prevalence drifts,
+adding live shipment and logistics feeds, and repeating inventory modelling
+only with verified stock data.
+The RAG corpus should grow to real contracts with a larger labelled test set,
+and the agent layer can add human review and optional mitigation actions
+while keeping the evidence and claim-check rule unchanged.
+
+%% =====================================================================
+\section{Conclusion}\label{sec:conclusion}
+%% =====================================================================
+
+SCOPE combines leakage-aware ML on SCMS data, hybrid RAG, an evidence ledger
+and a claim checker in one investigation pipeline.
+On the chronological test split, random forest late delivery beat a
+vendor-history baseline (ROC-AUC $0.803$, PR-AUC $0.296$), the schedule
+formula estimated duration, LSTM monthly forecasts beat naive baselines,
+and the checker blocked controlled unsupported claims.
+The main outcome is verifiable reporting: every claim must match stored
+evidence before it reaches the user.
