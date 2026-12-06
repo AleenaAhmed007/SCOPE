@@ -1,6 +1,8 @@
 %% =====================================================================
 \section{Results}\label{sec:results}
 %% =====================================================================
+% Put PNG files from docs/paper/figures/ next to your main .tex, or add:
+% \graphicspath{{figures/}{docs/paper/figures/}}
 
 Unless specified otherwise, all supervised scores relate to the test time
 series partition.
@@ -18,6 +20,16 @@ It achieved ROC-AUC $0.803$, PR-AUC $0.296$ and F1 $0.425$
 Although recall was good ($0.858$), precision was still low ($0.283$).
 This is typical when delayed deliveries are infrequent
 (test prevalence $0.118$).
+Fig.~\ref{fig:late_target} shows the class balance used to form the
+label, and Fig.~\ref{fig:late_roc_pr} shows the test ROC and precision--recall
+curves for the selected model.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.92\columnwidth]{figures/fig_late_target.png}
+\caption{Late versus on-time class balance in the SCMS working file.}
+\label{fig:late_target}
+\end{figure}
 
 \begin{table}[!htbp]
 \centering
@@ -36,6 +48,14 @@ Vendor-history baseline   & 0.787 & 0.255 & ---   & Baseline \\
 \end{tabular}
 \end{table}
 
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_late_roc_pr.png}
+\caption{Test-set ROC and precision--recall curves for the selected
+late-delivery random forest.}
+\label{fig:late_roc_pr}
+\end{figure}
+
 Comparison baseline scores (based solely on vendor history) were ROC-AUC
 $0.787$ and PR-AUC $0.255$.
 Thus, although the random forest outperforms an effective simple rule,
@@ -46,12 +66,23 @@ ROC-AUC ($0.615 \pm 0.122$), showing that performance can change over
 time.
 We therefore treat the static hold-out score as a summary statistic
 rather than as a definitive claim of ongoing accuracy.
+Fig.~\ref{fig:late_by_mode} summarises late rate by shipment mode for
+groups with enough volume.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_late_by_mode.png}
+\caption{Late rate by shipment mode (groups with at least 20 shipments).}
+\label{fig:late_by_mode}
+\end{figure}
 
 \subsection{Delivery Duration}
 Total time is expressed in Equation~\eqref{eq:dur} as planned lead
 time plus an unknown lag.
 On this file, most suitable deliveries are made exactly on schedule
 ($\sim 89\%$).
+Fig.~\ref{fig:delay_hist} shows the delay distribution around the
+scheduled date.
 Hence, the schedule calculation $T_i = S_i - P_i$ was the best
 prediction method.
 It achieved test MAE of $0.216$ days, compared with a median baseline
@@ -60,6 +91,13 @@ Tree-based regressors that also used the schedule performed well but
 did not beat the formula on validation, so they were not chosen.
 Once the schedule is known, duration is largely settled; the harder
 task remains the late versus on-time decision.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_delay_hist.png}
+\caption{Distribution of delivery delay (actual minus scheduled date).}
+\label{fig:delay_hist}
+\end{figure}
 
 \subsection{Monthly Forecasting}
 Shipments were grouped by month.
@@ -70,20 +108,44 @@ Late-rate test MAE was $0.066$ against naive MAE $0.088$
 (mean baseline $0.071$).
 Volume test MAE was $8.69\times10^{5}$ against naive MAE
 $1.23\times10^{6}$ (mean baseline $1.15\times10^{6}$).
+Fig.~\ref{fig:lstm_late} and Fig.~\ref{fig:lstm_vol} compare LSTM
+predictions with actuals on the held-out test months.
 The LSTM test window has $22$ months after a lookback of $12$, so these
 figures remain small-sample diagnostics rather than a long-horizon
 forecast study.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_lstm_late_rate.png}
+\caption{LSTM monthly late-rate forecast versus actuals on the test window.}
+\label{fig:lstm_late}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_lstm_volume.png}
+\caption{LSTM monthly volume forecast versus actuals on the test window.}
+\label{fig:lstm_vol}
+\end{figure}
 
 \subsection{Vendor Segments and Anomaly Flags}
 K-means ($k{=}4$) produced a silhouette score of $0.268$ for the
 $28$ vendors with sufficient history.
 The clusters mostly separated high-volume vendors from thin-history and
 unusual profiles.
+Fig.~\ref{fig:vendor_seg} shows segment sizes including review buckets.
 Isolation Forest flagged $89$ of $1{,}550$ test shipments
 ($5.7\%$).
 Among those flags the late rate was about $0.090$.
 This is descriptive only; we do not treat anomaly scores as delay
 probabilities.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_vendor_segments.png}
+\caption{Vendor segment sizes from the saved clustering run.}
+\label{fig:vendor_seg}
+\end{figure}
 
 \subsection{Inventory Proxy (Experimental)}
 With the two variables that define the deterministic stockout rule
@@ -99,7 +161,15 @@ SHAP summaries for the selected late-delivery forest were saved with the
 model version.
 Vendor history, shipment mode and country-related fields were among the
 stronger global contributors in the saved run.
+Fig.~\ref{fig:shap} shows the global summary plot.
 These describe model behaviour, not proven causes of delay.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_shap_summary.png}
+\caption{SHAP summary plot for the selected late-delivery random forest.}
+\label{fig:shap}
+\end{figure}
 
 \subsection{Retrieval and Claim Checking}
 A hybrid retriever achieved MRR $1.0$ and Recall@$3$ $1.0$ on
