@@ -21,9 +21,10 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import api from "./api";
-import { clearLogoutRedirect, useAuth } from "./auth/AuthContext";
+import { getHealth } from "./api";
+import { CURSOR_APP, clearLogoutRedirect, useAuth } from "./auth/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
+import { usingSampleData } from "./sampleApi";
 import Overview from "./pages/Overview";
 import About from "./pages/About";
 import HowItWorks from "./pages/HowItWorks";
@@ -88,8 +89,7 @@ function ApiStatus() {
   useEffect(() => {
     let alive = true;
     const check = () =>
-      api
-        .get("/health", { timeout: 4000 })
+      getHealth()
         .then(() => alive && setOk(true))
         .catch(() => alive && setOk(false));
     check();
@@ -100,24 +100,43 @@ function ApiStatus() {
     };
   }, []);
   const color = ok == null ? "bg-muted" : ok ? "bg-ok" : "bg-risk";
+  const label = usingSampleData ? "Sample" : ok == null ? "API…" : ok ? "Live" : "Offline";
   return (
     <span
       className="hidden items-center gap-2 xl:inline-flex"
-      title={ok == null ? "Checking API" : ok ? "API online" : "API offline"}
+      title={
+        usingSampleData
+          ? "Hosted sample data mode"
+          : ok == null
+            ? "Checking API"
+            : ok
+              ? "API online"
+              : "API offline"
+      }
     >
       <span className="relative flex h-2 w-2">
         {ok && <span className={`absolute inline-flex h-full w-full animate-ping rounded-full ${color} opacity-60`} />}
         <span className={`relative inline-flex h-2 w-2 rounded-full ${color}`} />
       </span>
-      <span className="font-mono text-[11px] text-muted">
-        {ok == null ? "API…" : ok ? "Live" : "Offline"}
-      </span>
+      <span className="font-mono text-[11px] text-muted">{label}</span>
     </span>
   );
 }
 
 function AuthControls() {
   const { isAuthenticated, user, logout } = useAuth();
+
+  if (CURSOR_APP) {
+    return (
+      <NavLink
+        to="/dashboard"
+        className="group relative inline-flex shrink-0 items-center gap-2 overflow-hidden rounded-full bg-gradient-to-r from-cyan to-violet px-4 py-2 text-[13px] font-semibold text-void shadow-glow transition hover:brightness-110"
+      >
+        <Gauge size={14} />
+        Open app
+      </NavLink>
+    );
+  }
 
   if (!isAuthenticated) {
     return (
@@ -438,7 +457,7 @@ export default function App() {
                   </div>
                 )}
 
-                {!isAuthenticated && (
+                {!isAuthenticated && !CURSOR_APP && (
                   <NavLink
                     to="/login"
                     className="flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-cyan to-violet px-4 py-3 text-sm font-semibold text-void shadow-glow"
@@ -447,11 +466,27 @@ export default function App() {
                     Sign in for analytics
                   </NavLink>
                 )}
+                {CURSOR_APP && (
+                  <NavLink
+                    to="/dashboard"
+                    className="flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-cyan to-violet px-4 py-3 text-sm font-semibold text-void shadow-glow"
+                  >
+                    <Gauge size={16} />
+                    Open analytics
+                  </NavLink>
+                )}
               </div>
             </motion.div>
           )}
         </AnimatePresence>
       </header>
+
+      {usingSampleData && (
+        <div className="border-b border-warn/20 bg-warn/[0.07] px-4 py-2 text-center text-xs text-warn sm:text-sm">
+          Hosted sample mode — metrics come from processed SCOPE fixtures. Predictions are historical
+          proxies; trained model binaries are not bundled.
+        </div>
+      )}
 
       <main className="mx-auto max-w-7xl px-4 pb-20 pt-8 sm:px-6">
         <Routes>
@@ -461,7 +496,10 @@ export default function App() {
             <Route path="/how-it-works" element={<HowItWorks />} />
             <Route path="/business" element={<Business />} />
             <Route path="/contact" element={<Contact />} />
-            <Route path="/login" element={<Login />} />
+            <Route
+              path="/login"
+              element={CURSOR_APP ? <Navigate to="/dashboard" replace /> : <Login />}
+            />
             <Route element={<ProtectedRoute />}>
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/orders" element={<Orders />} />
@@ -501,8 +539,8 @@ export default function App() {
             <p className="font-mono text-[11px] uppercase tracking-wider text-muted">Get started</p>
             <ul className="mt-3 space-y-2 text-sm">
               <li>
-                <Link to="/login" className="text-fg/80 hover:text-cyan">
-                  Sign in for analytics
+                <Link to={CURSOR_APP ? "/dashboard" : "/login"} className="text-fg/80 hover:text-cyan">
+                  {CURSOR_APP ? "Open analytics" : "Sign in for analytics"}
                 </Link>
               </li>
               <li>

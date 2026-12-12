@@ -1,7 +1,8 @@
 import axios from "axios";
+import { sampleApi, usingSampleData } from "./sampleApi";
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE || "http://127.0.0.1:8000",
+  baseURL: import.meta.env.VITE_API_BASE || (usingSampleData ? "" : "http://127.0.0.1:8000"),
 });
 
 // Surface the backend's own error text (FastAPI `detail`) instead of axios'
@@ -15,32 +16,55 @@ api.interceptors.response.use(undefined, (error) => {
   return Promise.reject(error);
 });
 
-export const getDashboard = () => api.get("/api/v1/dashboard").then((r) => r.data);
+export const getDashboard = () =>
+  usingSampleData ? sampleApi.dashboard() : api.get("/api/v1/dashboard").then((r) => r.data);
 export const getOrders = (limit = 50) =>
-  api.get(`/api/v1/orders?limit=${limit}`).then((r) => r.data);
-export const getOrder = (id: number) => api.get(`/api/v1/orders/${id}`).then((r) => r.data);
+  usingSampleData ? sampleApi.orders(limit) : api.get(`/api/v1/orders?limit=${limit}`).then((r) => r.data);
+export const getOrder = (id: number) =>
+  usingSampleData ? sampleApi.order(id) : api.get(`/api/v1/orders/${id}`).then((r) => r.data);
 export const predictLate = (order_id: number) =>
-  api.post("/api/v1/predictions/late-delivery", { order_id }).then((r) => r.data);
+  usingSampleData
+    ? sampleApi.predictLate(order_id)
+    : api.post("/api/v1/predictions/late-delivery", { order_id }).then((r) => r.data);
 export const predictDuration = (order_id: number) =>
-  api.post("/api/v1/predictions/delivery-duration", { order_id }).then((r) => r.data);
+  usingSampleData
+    ? sampleApi.predictDuration(order_id)
+    : api.post("/api/v1/predictions/delivery-duration", { order_id }).then((r) => r.data);
 export const predictInventoryStockout = (order_id: number) =>
-  api.post("/api/v1/predictions/inventory-stockout", { order_id }).then((r) => r.data);
+  usingSampleData
+    ? sampleApi.predictInventoryStockout(order_id)
+    : api.post("/api/v1/predictions/inventory-stockout", { order_id }).then((r) => r.data);
 export const getAnomaly = (order_id: number) =>
-  api.get(`/api/v1/predictions/anomaly/${order_id}`).then((r) => r.data);
-export const getVendors = () => api.get("/api/v1/vendors").then((r) => r.data);
+  usingSampleData
+    ? sampleApi.anomaly(order_id)
+    : api.get(`/api/v1/predictions/anomaly/${order_id}`).then((r) => r.data);
+export const getVendors = () =>
+  usingSampleData ? sampleApi.vendors() : api.get("/api/v1/vendors").then((r) => r.data);
 export const getVendorSegments = () =>
-  api.get("/api/v1/vendors/segments").then((r) => r.data);
+  usingSampleData
+    ? sampleApi.vendorSegments()
+    : api.get("/api/v1/vendors/segments").then((r) => r.data);
 export const ragQuery = (query: string) =>
-  api.post("/api/v1/rag/query", { query }).then((r) => r.data);
+  usingSampleData ? sampleApi.ragQuery(query) : api.post("/api/v1/rag/query", { query }).then((r) => r.data);
 export const uploadDocument = (file: File) => {
+  if (usingSampleData) return sampleApi.uploadDocument(file);
   const body = new FormData();
   body.append("file", file);
   return api.post("/api/v1/rag/upload", body).then((r) => r.data);
 };
 export const runInvestigation = (query: string, order_id?: number) =>
-  api.post("/api/v1/investigations/run", { query, order_id }).then((r) => r.data);
-export const getEvidence = () => api.get("/api/v1/evidence").then((r) => r.data);
+  usingSampleData
+    ? sampleApi.runInvestigation(query, order_id)
+    : api.post("/api/v1/investigations/run", { query, order_id }).then((r) => r.data);
+export const getEvidence = () =>
+  usingSampleData ? sampleApi.evidence() : api.get("/api/v1/evidence").then((r) => r.data);
 export const getShap = () =>
-  api.get("/api/v1/explainability/shap/summary").then((r) => r.data);
+  usingSampleData
+    ? sampleApi.shap()
+    : api.get("/api/v1/explainability/shap/summary").then((r) => r.data);
+
+/** Health used by the nav indicator. */
+export const getHealth = () =>
+  usingSampleData ? sampleApi.health() : api.get("/health", { timeout: 4000 }).then((r) => r.data);
 
 export default api;

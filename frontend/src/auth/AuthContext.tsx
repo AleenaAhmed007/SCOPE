@@ -10,14 +10,22 @@ import {
 const STORAGE_KEY = "scope.auth";
 const LOGOUT_REDIRECT_KEY = "scope.logoutRedirect";
 
+/** Hosted Cursor app: access is gated by Cursor sign-in, not an in-app password. */
+export const CURSOR_APP = import.meta.env.VITE_CURSOR_APP === "true";
+
 /** In-memory flag so StrictMode remounts do not lose the post-logout target. */
 let pendingLogoutRedirect: string | null = null;
 
-/** Demo credentials for the academic SCOPE frontend (no backend auth yet). */
-export const DEMO_USERS = [
-  { username: "admin", password: "scope2024", name: "SCOPE Admin" },
-  { username: "analyst", password: "scope2024", name: "SCOPE Analyst" },
-] as const;
+/**
+ * Local academic demo accounts only. Omitted when building the Cursor-hosted app
+ * so passwords are not shipped in that bundle.
+ */
+export const DEMO_USERS = CURSOR_APP
+  ? ([] as ReadonlyArray<{ username: string; password: string; name: string }>)
+  : ([
+      { username: "admin", password: "scope2024", name: "SCOPE Admin" },
+      { username: "analyst", password: "scope2024", name: "SCOPE Analyst" },
+    ] as const);
 
 type AuthUser = {
   username: string;
@@ -33,7 +41,10 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+const HOSTED_USER: AuthUser = { username: "viewer", name: "SCOPE Viewer" };
+
 function readStoredUser(): AuthUser | null {
+  if (CURSOR_APP) return HOSTED_USER;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
@@ -46,6 +57,7 @@ function readStoredUser(): AuthUser | null {
 }
 
 export function peekLogoutRedirect(): string | null {
+  if (CURSOR_APP) return null;
   if (pendingLogoutRedirect) return pendingLogoutRedirect;
   try {
     return sessionStorage.getItem(LOGOUT_REDIRECT_KEY);
@@ -67,10 +79,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(() => readStoredUser());
 
   const login = useCallback((username: string, password: string) => {
+    if (CURSOR_APP) {
+      setUser(HOSTED_USER);
+      return { ok: true as const };
+    }
     const match = DEMO_USERS.find(
       (u) =>
         u.username.toLowerCase() === username.trim().toLowerCase() &&
-        u.password === password
+        u.password === password,
     );
     if (!match) {
       return { ok: false as const, error: "Invalid username or password." };
@@ -83,6 +99,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback((redirectTo = "/") => {
+    if (CURSOR_APP) {
+      // Cursor hosts the gate; in-app logout only returns to the public home.
+      setUser(HOSTED_USER);
+      return;
+    }
     pendingLogoutRedirect = redirectTo;
     try {
       sessionStorage.setItem(LOGOUT_REDIRECT_KEY, redirectTo);
@@ -100,7 +121,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login,
       logout,
     }),
-    [user, login, logout]
+    [user, login, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

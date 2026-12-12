@@ -1,0 +1,1 @@
+{"total_orders": 10324, "total_vendors": 73, "late_delivery_pct": 11.4878, "avg_delivery_duration": 132.1599, "unusual_profile_count": 550, "anomaly_count": 550, "recent_investigations": ["investigation_1.json"], "risk_distribution": {"on_time": 9138, "late": 1186}, "sample_data": true}
