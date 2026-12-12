@@ -131,19 +131,22 @@ export default function Login() {
             Sign in <ArrowRight size={16} />
           </motion.button>
 
-          <motion.div
-            variants={fadeUp}
-            className="rounded-xl border border-dashed border-line bg-white/[0.02] px-4 py-3 text-xs text-muted"
-          >
-            <p className="font-mono uppercase tracking-wider text-cyan/80">Demo accounts</p>
-            <ul className="mt-2 space-y-1">
-              {DEMO_USERS.map((u) => (
-                <li key={u.username}>
-                  <span className="text-fg">{u.username}</span> / {u.password}
-                </li>
-              ))}
-            </ul>
-          </motion.div>
+          {DEMO_USERS.length > 0 && (
+            <motion.div
+              variants={fadeUp}
+              className="rounded-xl border border-dashed border-line bg-white/[0.02] px-4 py-3 text-xs text-muted"
+            >
+              <p className="font-mono uppercase tracking-wider text-cyan/80">Demo accounts</p>
+              <ul className="mt-2 space-y-1">
+                {DEMO_USERS.map((u) => (
+                  <li key={u.username}>
+                    <span className="text-fg">{u.username}</span>
+                    <span className="text-muted"> (password from VITE_DEMO_PASSWORD)</span>
+                  </li>
+                ))}
+              </ul>
+            </motion.div>
+          )}
 
           <motion.p variants={fadeUp} className="text-center text-sm text-muted">
             Just browsing?{" "}

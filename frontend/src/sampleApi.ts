@@ -1,4 +1,4 @@
-/** Client-side sample API for the hosted SCOPE app (no FastAPI / ML binaries). */
+/** Hosted SCOPE app: ML predictions from trained SCOPE models (precomputed fixtures). */
 
 const cache = new Map<string, Promise<any>>();
 
@@ -32,7 +32,6 @@ function scorePassage(text: string, tokens: string[]): number {
   return score;
 }
 
-/** Prefer a concrete sentence from the passage; skip synthetic banner headings. */
 function pickSnippet(text: string, tokens: string[]): string {
   const cleaned = text
     .replace(/^#\s*SYNTHETIC DOCUMENT[^\n]*/gim, "")
@@ -57,8 +56,15 @@ function pickSnippet(text: string, tokens: string[]): string {
   return best.slice(0, 320);
 }
 
+async function mlFor(orderId: number) {
+  const pack = await load<{ by_id: Record<string, any>; meta: any }>("ml_predictions.json");
+  const row = pack.by_id[String(orderId)];
+  if (!row) throw new Error("Order not found");
+  return { row, meta: pack.meta };
+}
+
 export const sampleApi = {
-  health: async () => ({ status: "ok", mode: "sample" }),
+  health: async () => ({ status: "ok", mode: "ml_fixtures" }),
 
   dashboard: () => load<any>("dashboard.json"),
 
@@ -83,56 +89,24 @@ export const sampleApi = {
   evidence: () => load<any>("evidence.json"),
 
   anomaly: async (orderId: number) => {
-    const byId = await load<Record<string, any>>("anomalies.json");
-    const row = byId[String(orderId)];
-    if (!row) throw new Error("Order not found");
-    return row;
+    const { row } = await mlFor(orderId);
+    if (!row.anomaly) throw new Error("Order not found");
+    return row.anomaly;
   },
 
   predictLate: async (order_id: number) => {
-    const order = await sampleApi.order(order_id);
-    const hist = Number(order.vendor_hist_late_rate ?? 0.12);
-    const late = Number(order.is_late ?? 0);
-    // Align the hosted proxy with the known historical outcome when present.
-    const proba = late
-      ? Math.min(0.92, Math.max(0.55, 0.55 + hist * 0.35))
-      : Math.min(0.45, Math.max(0.04, hist * 0.85));
-    return {
-      order_id,
-      late_probability: proba,
-      late_prediction: Number(proba >= 0.5),
-      model: "sample_historical_proxy",
-      sample_data: true,
-      note: "Hosted app uses historical shipment proxies; trained model binaries are not bundled.",
-    };
+    const { row } = await mlFor(order_id);
+    return row.late;
   },
 
   predictDuration: async (order_id: number) => {
-    const order = await sampleApi.order(order_id);
-    const pred = Number(order.delivery_duration_days ?? order.planned_lead_days ?? 90);
-    return {
-      order_id,
-      predicted_duration_days: pred,
-      model: "sample_historical_proxy",
-      prediction_basis: "historical_outcome",
-      low_confidence: true,
-      sample_data: true,
-    };
+    const { row } = await mlFor(order_id);
+    return row.duration;
   },
 
   predictInventoryStockout: async (order_id: number) => {
-    const order = await sampleApi.order(order_id);
-    const flag = Number(order.Inventory_Stockout_Flag ?? 0);
-    const probability = flag ? 0.72 : 0.18;
-    return {
-      order_id,
-      stockout_probability: probability,
-      stockout_prediction: Number(probability >= 0.5),
-      model: "sample_historical_proxy",
-      prediction_basis: "inventory_flag_proxy",
-      low_confidence: true,
-      sample_data: true,
-    };
+    const { row } = await mlFor(order_id);
+    return row.inventory;
   },
 
   ragQuery: async (query: string) => {
@@ -188,45 +162,39 @@ export const sampleApi = {
     reindex: { n_documents: 1, n_chunks: 1 },
     sample_data: true,
     detail:
-      "Upload is simulated in the hosted sample app. Run the FastAPI backend locally to index real documents.",
+      "Upload is simulated in the hosted app. Run the FastAPI backend locally to index real documents.",
   }),
 
   runInvestigation: async (query: string, order_id?: number) => {
     const template = await load<any>("investigation_template.json");
     const oid = order_id ?? template.order_id ?? 1;
-    let order: any = null;
-    try {
-      order = await sampleApi.order(Number(oid));
-    } catch {
-      order = null;
-    }
-    const late = await sampleApi.predictLate(Number(oid)).catch(() => null);
-    const duration = await sampleApi.predictDuration(Number(oid)).catch(() => null);
-    const anomaly = await sampleApi.anomaly(Number(oid)).catch(() => null);
+    const { row, meta } = await mlFor(Number(oid)).catch(() => ({ row: null, meta: null }));
     const rag = await sampleApi.ragQuery(query);
-
-    const anomalyScore = anomaly ? Number(anomaly.anomaly_score) : null;
-    const isAnomaly = anomaly ? Number(anomaly.is_anomaly) : null;
+    const late = row?.late;
+    const duration = row?.duration;
+    const anomaly = row?.anomaly;
+    const order = row?.order;
 
     return {
       ...template,
       order_id: Number(oid),
       status: "completed",
       ml_findings: {
-        vendor: order?.Vendor ?? template.report?.observations?.vendor ?? null,
-        country: order?.Country ?? template.report?.observations?.country ?? null,
-        shipment_mode: order?.Shipment_Mode ?? template.report?.observations?.shipment_mode ?? null,
+        vendor: order?.Vendor ?? null,
+        country: order?.Country ?? null,
+        shipment_mode: order?.Shipment_Mode ?? null,
         late_probability: late?.late_probability ?? null,
         late_prediction: late?.late_prediction ?? null,
         predicted_duration_days: duration?.predicted_duration_days ?? null,
-        anomaly_score: anomalyScore,
-        is_anomaly: isAnomaly,
-        actual_is_late: order?.is_late == null ? null : Number(order.is_late),
-        duration_low_confidence: true,
+        anomaly_score: anomaly ? Number(anomaly.anomaly_score) : null,
+        is_anomaly: anomaly ? Number(anomaly.is_anomaly) : null,
+        actual_is_late: order?.is_late ?? null,
+        duration_low_confidence: Boolean(duration?.low_confidence),
+        model_meta: meta,
         unusual_shipment_profile: anomaly
           ? {
-              score: anomalyScore,
-              is_anomaly: isAnomaly,
+              score: Number(anomaly.anomaly_score),
+              is_anomaly: Number(anomaly.is_anomaly),
               label: anomaly.signal_type || "unusual_shipment_profile",
             }
           : null,
@@ -251,8 +219,20 @@ export const sampleApi = {
               actual_is_late_if_known: order.is_late,
             }
           : template.report?.observations,
+        predictions: {
+          late_probability: late?.late_probability,
+          late_prediction: late?.late_prediction,
+          predicted_duration_days: duration?.predicted_duration_days,
+          unusual_shipment_profile: anomaly
+            ? {
+                score: Number(anomaly.anomaly_score),
+                is_anomaly: Number(anomaly.is_anomaly),
+                label: anomaly.signal_type || "unusual_shipment_profile",
+              }
+            : null,
+        },
       },
-      sample_data: true,
+      ml: true,
     };
   },
 };

@@ -17,15 +17,16 @@ export const CURSOR_APP = import.meta.env.VITE_CURSOR_APP === "true";
 let pendingLogoutRedirect: string | null = null;
 
 /**
- * Local academic demo accounts only. Omitted when building the Cursor-hosted app
- * so passwords are not shipped in that bundle.
+ * Local academic demo accounts. Password comes from VITE_DEMO_PASSWORD so
+ * secrets are never hardcoded in shipped source.
  */
-export const DEMO_USERS = CURSOR_APP
-  ? ([] as ReadonlyArray<{ username: string; password: string; name: string }>)
-  : ([
-      { username: "admin", password: "scope2024", name: "SCOPE Admin" },
-      { username: "analyst", password: "scope2024", name: "SCOPE Analyst" },
-    ] as const);
+const demoPassword = (import.meta.env.VITE_DEMO_PASSWORD as string | undefined)?.trim() || "";
+export const DEMO_USERS = demoPassword
+  ? ([
+      { username: "admin", password: demoPassword, name: "SCOPE Admin" },
+      { username: "analyst", password: demoPassword, name: "SCOPE Analyst" },
+    ] as const)
+  : ([] as ReadonlyArray<{ username: string; password: string; name: string }>);
 
 type AuthUser = {
   username: string;
@@ -83,6 +84,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(HOSTED_USER);
       return { ok: true as const };
     }
+    if (!DEMO_USERS.length) {
+      return {
+        ok: false as const,
+        error: "Local demo login is not configured. Set VITE_DEMO_PASSWORD in frontend/.env.local.",
+      };
+    }
     const match = DEMO_USERS.find(
       (u) =>
         u.username.toLowerCase() === username.trim().toLowerCase() &&
@@ -100,7 +107,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback((redirectTo = "/") => {
     if (CURSOR_APP) {
-      // Cursor hosts the gate; in-app logout only returns to the public home.
       setUser(HOSTED_USER);
       return;
     }
