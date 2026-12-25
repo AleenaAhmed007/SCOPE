@@ -1,6 +1,6 @@
 {
   "title": "SCOPE Investigation Report",
-  "generated_at": "2026-12-05T08:29:42.773849+00:00",
+  "generated_at": "2026-12-25T16:05:47.465355+00:00",
   "query": "Investigate potential disruption and late delivery risk",
   "plan": [
     "Resolve shipment context",
@@ -10,9 +10,9 @@
   ],
   "order_id": 1,
   "predictions": {
-    "late_probability": 0.0060745587972450416,
+    "late_probability": 0.006845882117996285,
     "late_prediction": 0,
-    "predicted_duration_days": 89.14351895917875,
+    "predicted_duration_days": 105.0,
     "unusual_shipment_profile": {
       "score": 0.0060758222562851,
       "is_anomaly": 1,
@@ -28,7 +28,7 @@
   "document_answer": null,
   "citations": null,
   "evidence_ids": [
-    "367e0aa9-6052-40c2-9d7e-e958e060a1ce"
+    "97294686-878e-474d-9ba4-c47be57199dc"
   ],
   "checker_result": {
     "checked": 1,
@@ -36,7 +36,7 @@
     "validated": 1,
     "results": [
       {
-        "evidence_id": "367e0aa9-6052-40c2-9d7e-e958e060a1ce",
+        "evidence_id": "97294686-878e-474d-9ba4-c47be57199dc",
         "status": "validated",
         "notes": "All numeric values match the evidence payload (at stated precision); Source present"
       }

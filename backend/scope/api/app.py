@@ -18,6 +18,7 @@ from scope.config.loader import get_project_root
 from scope.data.table_io import read_table
 from scope.db.session import init_db, resolve_database_url
 from scope.evidence.ledger import list_evidence
+from scope.models.classification.train_inventory import _attach_cover_features
 from scope.models.common import load_shipments, project_paths
 from scope.rag.index import answer_with_citations, build_rag_index
 from scope.rag.pdf import extract_pdf_markdown
@@ -217,6 +218,8 @@ def predict_inventory_stockout(req: LateDeliveryRequest) -> dict[str, Any]:
     row = df[df["ID"] == req.order_id]
     if row.empty:
         raise HTTPException(404, "Order not found")
+    # The model is trained on derived stock-cover columns that shipments.csv lacks.
+    row = _attach_cover_features(row)
     probability = float(bundle["pipeline"].predict_proba(row[bundle["features"]])[0, 1])
     low_confidence = not bool(
         (bundle.get("metrics") or {}).get("selected_model_beats_prevalence_baseline", False)

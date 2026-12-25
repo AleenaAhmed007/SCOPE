@@ -1,0 +1,122 @@
+[
+  {
+    "feature": "num__vendor_hist_late_rate",
+    "importance": 0.2589816627371769
+  },
+  {
+    "feature": "num__Pack_Price",
+    "importance": 0.06059488583835793
+  },
+  {
+    "feature": "num__Line_Item_Quantity",
+    "importance": 0.057975814752245246
+  },
+  {
+    "feature": "num__Line_Item_Insurance_USD",
+    "importance": 0.048859434134596966
+  },
+  {
+    "feature": "num__Unit_Price",
+    "importance": 0.046731876362102874
+  },
+  {
+    "feature": "num__Line_Item_Value",
+    "importance": 0.044674607974941556
+  },
+  {
+    "feature": "num__Freight_Cost_USD_Numeric",
+    "importance": 0.03900381948079058
+  },
+  {
+    "feature": "num__Weight_Kilograms_Numeric",
+    "importance": 0.03792270224658355
+  },
+  {
+    "feature": "num__Scheduled_Month",
+    "importance": 0.024041186940393897
+  },
+  {
+    "feature": "cat__Vendor_INCO_Term_EXW",
+    "importance": 0.02195982535375983
+  },
+  {
+    "feature": "num__Scheduled_DOW",
+    "importance": 0.021580827559964495
+  },
+  {
+    "feature": "num__Unit_Of_Measure_Per_Pack",
+    "importance": 0.01995918269516388
+  },
+  {
+    "feature": "cat__Country_Vietnam",
+    "importance": 0.01721012999041407
+  },
+  {
+    "feature": "cat__Vendor_INCO_Term_N/A - From RDC",
+    "importance": 0.016150680987694687
+  },
+  {
+    "feature": "cat__Vendor_SCMS from RDC",
+    "importance": 0.013471720209705239
+  },
+  {
+    "feature": "cat__Shipment_Mode_Air",
+    "importance": 0.013279786150261947
+  },
+  {
+    "feature": "cat__Fulfill_Via_From RDC",
+    "importance": 0.01304063153913897
+  },
+  {
+    "feature": "cat__Vendor_INCO_Term_DDP",
+    "importance": 0.012781551486393199
+  },
+  {
+    "feature": "num__Scheduled_Quarter",
+    "importance": 0.012613734393290091
+  },
+  {
+    "feature": "cat__Country_South Africa",
+    "importance": 0.012348057178660105
+  },
+  {
+    "feature": "cat__Fulfill_Via_Direct Drop",
+    "importance": 0.011598999861278823
+  },
+  {
+    "feature": "num__vendor_hist_median_delay",
+    "importance": 0.009565354603472265
+  },
+  {
+    "feature": "cat__Country_Nigeria",
+    "importance": 0.009206994192899184
+  },
+  {
+    "feature": "cat__Vendor_Aurobindo Pharma Limited",
+    "importance": 0.007687003813355289
+  },
+  {
+    "feature": "cat__Country_Rwanda",
+    "importance": 0.007537051238996663
+  },
+  {
+    "feature": "cat__Product_Group_HRDT",
+    "importance": 0.007317245506334541
+  },
+  {
+    "feature": "cat__Shipment_Mode_Ocean",
+    "importance": 0.007274642532091127
+  },
+  {
+    "feature": "cat__Vendor_INCO_Term_CIP",
+    "importance": 0.006670227266421164
+  },
+  {
+    "feature": "cat__First_Line_Designation_Yes",
+    "importance": 0.006639586008853236
+  },
+  {
+    "feature": "cat__Product_Group_ARV",
+    "importance": 0.006241062605372925
+  }
+]
