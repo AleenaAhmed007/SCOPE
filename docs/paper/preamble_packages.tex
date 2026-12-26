@@ -1,0 +1,76 @@
+% ---------------------------------------------------------------------
+% Packages needed by docs/paper/methodology.tex (and typical IEEE paper)
+% Paste into your main .tex preamble (after \documentclass).
+% ---------------------------------------------------------------------
+
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}          % optional; nicer tables if you switch later
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{cite}              % or \usepackage[numbers]{natbib}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage{adjustbox}         % scales TikZ figures to column/page width
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,fit,positioning,shapes.geometric}
+
+% Node styles used in Fig. arch / flow / agents
+\tikzset{
+  data/.style={
+    draw,
+    rounded corners=1.5pt,
+    align=center,
+    font=\scriptsize,
+    fill=blue!8,
+    minimum height=9mm
+  },
+  doc/.style={
+    draw,
+    rounded corners=1.5pt,
+    align=center,
+    font=\scriptsize,
+    fill=green!10,
+    minimum height=9mm
+  },
+  model/.style={
+    draw,
+    rounded corners=1.5pt,
+    align=center,
+    font=\scriptsize,
+    fill=orange!12,
+    minimum height=9mm
+  },
+  app/.style={
+    draw,
+    rounded corners=1.5pt,
+    align=center,
+    font=\scriptsize,
+    fill=purple!8,
+    minimum height=9mm
+  },
+  evid/.style={
+    draw,
+    rounded corners=1.5pt,
+    align=center,
+    font=\scriptsize,
+    fill=yellow!15,
+    minimum height=9mm
+  },
+  dec/.style={
+    draw,
+    diamond,
+    aspect=2.2,
+    align=center,
+    font=\scriptsize,
+    fill=gray!10,
+    inner sep=1pt
+  },
+  arr/.style={
+    -{Latex},
+    thick
+  },
+  lbl/.style={
+    font=\scriptsize,
+    inner sep=1pt
+  }
+}

@@ -1,0 +1,46 @@
+%% =====================================================================
+\section{Introduction}
+\label{sec:intro}
+%% =====================================================================
+
+Modern supply chains move goods through many suppliers, carriers, and
+warehouses. A late supplier or a missed shipment can empty stock at the
+next node, raise freight cost, and, in health-commodity programmes,
+interrupt clinic supply~\cite{larson2014}. The warning signs of that
+failure sit in two places at once: structured records such as orders,
+scheduled and actual delivery dates, quantities, and costs, and
+unstructured text such as contracts, service-level agreements, and
+procurement policies. In practice these two sources are still read
+apart, often by hand, so disruption risk is noticed
+late~\cite{larson2014,zhao}.
+
+Existing tools cover only parts of this need. Dashboards report what has
+already happened. Machine-learning models can score late-delivery risk
+on SCMS-style shipment data, and SHAP can show which features moved a
+score~\cite{zhao,lundberg2017}, but a probability still does not point
+to the contract clause or escalation step that should follow. Large
+language model (LLM) assistants write fluent explanations, yet they can
+invent unsupported figures or citations~\cite{ji2023}.
+Retrieval-augmented generation (RAG) grounds text in retrieved
+passages~\cite{lewis2020}, but it does not by itself check every claim
+in a finished report. Our literature survey found no open system that
+joins leakage-aware prediction, passage-cited retrieval, and explicit
+claim verification in one workflow.
+
+That gap matters for the decision a planner must take. An unsupported
+delay claim can trigger the wrong escalation, move buffer stock that was
+not required, or leave a high-risk order untouched until the clinic is
+short. A decision-maker cannot safely escalate, re-route, or wait on a
+statement that cannot be traced to a model output or a cited document.
+
+This project aims to design and evaluate SCOPE (Supply Chain Operations
+and Predictive Evidence System): an evidence-grounded agentic pipeline
+that takes one investigation goal, runs leakage-aware predictive and
+descriptive analyses on a public SCMS delivery-history dataset,
+retrieves supporting contract and policy passages through hybrid RAG,
+stores findings in an Evidence Ledger, and uses a Checker to label each
+report claim as supported, corrected, or unsupported before the result
+is shown.
+Section~\ref{sec:method} describes the methodology,
+Section~\ref{sec:results} reports the results, and
+Section~\ref{sec:future} outlines future work.
