@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { BookOpenText, FileText, Info, Search, Upload } from "lucide-react";
+import { BookOpenText, FileText, Search, Upload } from "lucide-react";
 import { ragQuery, uploadDocument } from "../api";
 import GroundedAnswer from "../components/GroundedAnswer";
 import { Badge, EmptyState, ErrorState, PageHeader, Panel, Skeleton, Spinner } from "../components/ui";
@@ -61,11 +61,6 @@ export default function Documents() {
         title="Document Intelligence"
         description="Ask a question across contracts, SLAs and policies. Answers are grounded in retrieved passages with citations."
       />
-
-      <div className="mb-4 flex items-start gap-3 rounded-xl border border-warn/20 bg-warn/[0.06] px-4 py-3 text-sm text-warn">
-        <Info size={16} className="mt-0.5 shrink-0" />
-        Synthetic fixtures are labelled. Official-source extracts have a stated jurisdiction; verify they apply before relying on them.
-      </div>
 
       <Panel className="mb-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

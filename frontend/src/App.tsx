@@ -21,7 +21,6 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import api from "./api";
 import { clearLogoutRedirect, useAuth } from "./auth/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Overview from "./pages/Overview";
@@ -80,39 +79,6 @@ function Logo() {
         </span>
       </span>
     </NavLink>
-  );
-}
-
-function ApiStatus() {
-  const [ok, setOk] = useState<boolean | null>(null);
-  useEffect(() => {
-    let alive = true;
-    const check = () =>
-      api
-        .get("/health", { timeout: 4000 })
-        .then(() => alive && setOk(true))
-        .catch(() => alive && setOk(false));
-    check();
-    const t = setInterval(check, 20000);
-    return () => {
-      alive = false;
-      clearInterval(t);
-    };
-  }, []);
-  const color = ok == null ? "bg-muted" : ok ? "bg-ok" : "bg-risk";
-  return (
-    <span
-      className="hidden items-center gap-2 xl:inline-flex"
-      title={ok == null ? "Checking API" : ok ? "API online" : "API offline"}
-    >
-      <span className="relative flex h-2 w-2">
-        {ok && <span className={`absolute inline-flex h-full w-full animate-ping rounded-full ${color} opacity-60`} />}
-        <span className={`relative inline-flex h-2 w-2 rounded-full ${color}`} />
-      </span>
-      <span className="font-mono text-[11px] text-muted">
-        {ok == null ? "API…" : ok ? "Live" : "Offline"}
-      </span>
-    </span>
   );
 }
 
@@ -379,9 +345,6 @@ export default function App() {
           </nav>
 
           <div className="relative z-10 flex items-center justify-end gap-2 sm:gap-2.5">
-            <div className={isAuthenticated ? "hidden 2xl:block" : undefined}>
-              <ApiStatus />
-            </div>
             {isAuthenticated && (
               <div className="hidden lg:block">
                 <AnalyticsMenu />

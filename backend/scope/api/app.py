@@ -14,6 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from scope.agents.workflow import run_investigation
+from scope.api.contact import router as contact_router
 from scope.config.loader import get_project_root
 from scope.data.table_io import read_table
 from scope.db.session import init_db, resolve_database_url
@@ -31,6 +32,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.include_router(contact_router)
 
 
 class LateDeliveryRequest(BaseModel):

@@ -43,4 +43,7 @@ export const getEvidence = () => api.get("/api/v1/evidence").then((r) => r.data)
 export const getShap = () =>
   api.get("/api/v1/explainability/shap/summary").then((r) => r.data);
 
+export const sendContact = (body: { name: string; email: string; topic: string; message: string }) =>
+  api.post("/api/v1/contact", body).then((r) => r.data);
+
 export default api;

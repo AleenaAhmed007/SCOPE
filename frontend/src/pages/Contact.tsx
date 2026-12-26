@@ -2,6 +2,7 @@ import { FormEvent, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowRight, CheckCircle2, Mail, MapPin, Send, University } from "lucide-react";
+import { sendContact } from "../api";
 import { fadeUp, stagger } from "../components/ui";
 
 export default function Contact() {
@@ -10,10 +11,25 @@ export default function Contact() {
   const [topic, setTopic] = useState("Business analysis");
   const [message, setMessage] = useState("");
   const [sent, setSent] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
 
-  const onSubmit = (e: FormEvent) => {
+  const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setSent(true);
+    if (sending) return;
+    setSending(true);
+    setError("");
+    try {
+      await sendContact({ name, email, topic, message });
+      setMessage("");
+      setSent(true);
+    } catch (err: any) {
+      if (!err?.response) setError("Could not reach the server. Your message was not sent.");
+      else if (err.response.status === 422) setError("Please check your details and try again.");
+      else setError(err.message);
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -84,10 +100,9 @@ export default function Contact() {
               <span className="grid h-14 w-14 place-items-center rounded-2xl bg-ok/10 text-ok ring-1 ring-ok/25">
                 <CheckCircle2 size={28} />
               </span>
-              <h2 className="mt-5 font-display text-2xl font-semibold">Message recorded locally</h2>
+              <h2 className="mt-5 font-display text-2xl font-semibold">Message sent</h2>
               <p className="mt-2 max-w-sm text-sm text-muted">
-                This demo form does not send email yet. For a live hand-off, use the address on the left
-                or reach the project supervisor via IDS.
+                Thank you, {name}. The team will reply to {email}.
               </p>
               <button type="button" className="btn-ghost mt-6" onClick={() => setSent(false)}>
                 Write another message
@@ -102,6 +117,7 @@ export default function Contact() {
                 <input
                   id="contact-name"
                   className="field"
+                  maxLength={100}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   required
@@ -116,6 +132,7 @@ export default function Contact() {
                   id="contact-email"
                   type="email"
                   className="field"
+                  maxLength={254}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -146,14 +163,20 @@ export default function Contact() {
                 <textarea
                   id="contact-message"
                   className="field min-h-[120px] resize-y"
+                  maxLength={5000}
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   required
                   placeholder="Tell us about your supply-chain analysis needs…"
                 />
               </div>
-              <button type="submit" className="btn-primary w-full">
-                Send message <Send size={16} />
+              {error && (
+                <p role="alert" className="rounded-xl bg-risk/10 px-4 py-3 text-sm text-risk ring-1 ring-risk/25">
+                  {error}
+                </p>
+              )}
+              <button type="submit" className="btn-primary w-full" disabled={sending}>
+                {sending ? "Sending…" : "Send message"} <Send size={16} />
               </button>
             </form>
           )}
